@@ -231,8 +231,8 @@
         dense
         class="elegant-table"
         :class="{
-          'inventario-table--sticky': hasStickyColumns,
-          'inventario-table--with-actions': hasStickyColumns && hasActionsColumn,
+          'inventario-table--sticky': true,
+          'inventario-table--with-actions': hasActionsColumn,
         }"
         :rows="sortedItems"
         :columns="columns"
@@ -555,9 +555,7 @@ function marcaModelo(marca: string | null | undefined, modelo: string | null | u
   return [marca, modelo].filter(Boolean).join(' ') || null;
 }
 
-// Vehículos y maquinaria: referencia y nombre quedan ancladas a la izquierda (SPEC 20).
-const hasStickyColumns = computed(() => props.tipoId !== 3);
-
+// Vehículos, maquinaria y EPIs: acciones, referencia y nombre quedan ancladas a la izquierda (SPEC 20, 56, 57).
 function withStickyColumns(cols: QTableColumn<ElemInventario>[]): QTableColumn<ElemInventario>[] {
   const sticky: Record<string, string> = {
     referencia: 'sticky-col sticky-col--referencia',
@@ -629,7 +627,7 @@ const dataColumns = computed<QTableColumn<ElemInventario>[]>(() => {
       estado,
     ]);
   }
-  return [...common, col('stockMinimo', (r) => r.epi?.stockMinimo), estado];
+  return withStickyColumns([...common, col('stockMinimo', (r) => r.epi?.stockMinimo), estado]);
 });
 
 // --- Exportación ---------------------------------------------------------------
@@ -680,17 +678,11 @@ const columns = computed<QTableColumn<ElemInventario>[]>(() => {
     label: t('inventario.actions.columnLabel'),
     field: 'id',
     align: 'center',
-    ...(hasStickyColumns.value
-      ? {
-          classes: 'sticky-col sticky-col--actions',
-          headerClasses: 'sticky-col sticky-col--actions',
-        }
-      : {}),
+    classes: 'sticky-col sticky-col--actions',
+    headerClasses: 'sticky-col sticky-col--actions',
   };
-  // Vehículos y maquinaria: acciones primera (SPEC 56); EPIs: acciones al final.
-  return hasStickyColumns.value
-    ? [actionsColumn, ...dataColumns.value]
-    : [...dataColumns.value, actionsColumn];
+  // Acciones siempre primera y fija (SPEC 56, 57).
+  return [actionsColumn, ...dataColumns.value];
 });
 
 const sortedItems = computed(() => {
