@@ -203,6 +203,14 @@ const sections: AdminHubSection[] = [
         descriptionKey: 'admin.adminHub.cards.planesMantenimiento.description',
         visible: () => auth.hasPermission('catalogos.ver'),
       },
+      {
+        key: 'planesItv',
+        to: '/admin/planes-itv',
+        icon: 'fact_check',
+        titleKey: 'admin.adminHub.cards.planesItv.title',
+        descriptionKey: 'admin.adminHub.cards.planesItv.description',
+        visible: () => auth.hasPermission('catalogos.ver'),
+      },
     ],
   },
   {

@@ -332,6 +332,44 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'admin/planes-itv',
+        component: () => import('@/pages/admin/ItvPlanesListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.ver',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            { label: 'admin.adminHub.cards.planesItv.title' },
+          ],
+        },
+      },
+      {
+        path: 'admin/planes-itv/nuevo',
+        component: () => import('@/pages/admin/ItvPlanFormPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.crear',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            { label: 'admin.adminHub.cards.planesItv.title', to: '/admin/planes-itv' },
+            { label: 'layout.breadcrumb.new' },
+          ],
+        },
+      },
+      {
+        path: 'admin/planes-itv/:id',
+        component: () => import('@/pages/admin/ItvPlanFormPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.ver',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            { label: 'admin.adminHub.cards.planesItv.title', to: '/admin/planes-itv' },
+            { label: 'layout.breadcrumb.edit' },
+          ],
+        },
+      },
+      {
         path: 'admin/tipos-documento',
         component: () => import('@/pages/admin/TiposDocumentoListPage.vue'),
         meta: {

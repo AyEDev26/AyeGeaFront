@@ -240,6 +240,7 @@ const adminHubPaths = [
   '/admin/tipos-documento',
   '/admin/tipos-tarea-mantenimiento',
   '/admin/planes-mantenimiento',
+  '/admin/planes-itv',
   '/admin/usuarios',
   '/admin/roles',
   '/admin/configuracion',
