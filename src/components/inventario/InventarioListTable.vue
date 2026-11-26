@@ -230,7 +230,10 @@
         bordered
         dense
         class="elegant-table"
-        :class="{ 'inventario-table--sticky': hasStickyColumns }"
+        :class="{
+          'inventario-table--sticky': hasStickyColumns,
+          'inventario-table--with-actions': hasStickyColumns && hasActionsColumn,
+        }"
         :rows="sortedItems"
         :columns="columns"
         row-key="id"
@@ -662,22 +665,32 @@ const pagination = ref<{
 // El backend ordena por nombre y no soporta ordenación en servidor: sortBy/descending
 // solo reordenan las filas ya cargadas de la página actual.
 // La columna de acciones solo aparece si el usuario puede editar o eliminar.
+const hasActionsColumn = computed(
+  () =>
+    auth.hasPermission('elementos_inventario.editar') ||
+    auth.hasPermission('elementos_inventario.eliminar'),
+);
+
 const columns = computed<QTableColumn<ElemInventario>[]>(() => {
-  if (
-    !auth.hasPermission('elementos_inventario.editar') &&
-    !auth.hasPermission('elementos_inventario.eliminar')
-  ) {
+  if (!hasActionsColumn.value) {
     return dataColumns.value;
   }
-  return [
-    ...dataColumns.value,
-    {
-      name: 'actions',
-      label: t('inventario.actions.columnLabel'),
-      field: 'id',
-      align: 'center',
-    },
-  ];
+  const actionsColumn: QTableColumn<ElemInventario> = {
+    name: 'actions',
+    label: t('inventario.actions.columnLabel'),
+    field: 'id',
+    align: 'center',
+    ...(hasStickyColumns.value
+      ? {
+          classes: 'sticky-col sticky-col--actions',
+          headerClasses: 'sticky-col sticky-col--actions',
+        }
+      : {}),
+  };
+  // Vehículos y maquinaria: acciones primera (SPEC 56); EPIs: acciones al final.
+  return hasStickyColumns.value
+    ? [actionsColumn, ...dataColumns.value]
+    : [...dataColumns.value, actionsColumn];
 });
 
 const sortedItems = computed(() => {
@@ -812,7 +825,18 @@ const stateLoadingAttrs = useDelayedLoading(() => state.value.loading);
   }
 }
 
-/* Columnas fijas: referencia y nombre se anclan a la izquierda al hacer scroll horizontal. */
+/* Columnas fijas: acciones, referencia y nombre se anclan a la izquierda al hacer scroll horizontal. */
+.inventario-table--sticky {
+  --sticky-actions-width: 90px;
+  --sticky-referencia-width: 130px;
+  --sticky-referencia-left: 0px;
+}
+
+/* Con columna de acciones, referencia y nombre se desplazan por su ancho (SPEC 56). */
+.inventario-table--with-actions {
+  --sticky-referencia-left: var(--sticky-actions-width);
+}
+
 .inventario-table--sticky :deep(.sticky-col) {
   position: sticky;
   z-index: 1;
@@ -823,17 +847,26 @@ const stateLoadingAttrs = useDelayedLoading(() => state.value.loading);
   z-index: 2;
 }
 
-.inventario-table--sticky :deep(.sticky-col--referencia) {
+.inventario-table--sticky :deep(.sticky-col--actions) {
   left: 0;
-  width: 130px;
-  min-width: 130px;
-  max-width: 130px;
+  width: var(--sticky-actions-width);
+  min-width: var(--sticky-actions-width);
+  max-width: var(--sticky-actions-width);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.inventario-table--sticky :deep(.sticky-col--referencia) {
+  left: var(--sticky-referencia-left);
+  width: var(--sticky-referencia-width);
+  min-width: var(--sticky-referencia-width);
+  max-width: var(--sticky-referencia-width);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .inventario-table--sticky :deep(.sticky-col--nombre) {
-  left: 130px;
+  left: calc(var(--sticky-referencia-left) + var(--sticky-referencia-width));
   min-width: 180px;
   max-width: 240px;
   white-space: normal;
