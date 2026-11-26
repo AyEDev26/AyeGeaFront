@@ -238,13 +238,18 @@ const adminHubPaths = [
   '/admin/categorias',
   '/admin/periodicidades',
   '/admin/tipos-documento',
+  '/admin/tipos-tarea-mantenimiento',
+  '/admin/planes-mantenimiento',
   '/admin/usuarios',
   '/admin/roles',
   '/admin/configuracion',
   '/admin/actividad',
 ];
-// Marca activo el ítem en el hub y en las pantallas que cuelgan de él.
-const isAdminHubRoute = computed(() => adminHubPaths.includes(route.path));
+// Marca activo el ítem en el hub y en las pantallas que cuelgan de él, incluidas sus
+// rutas hijas (`/nuevo`, `/:id`).
+const isAdminHubRoute = computed(() =>
+  adminHubPaths.some((path) => route.path === path || route.path.startsWith(`${path}/`)),
+);
 
 const user = computed(() => auth.user);
 const avatarUrl = computed(() => {

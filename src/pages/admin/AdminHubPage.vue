@@ -63,7 +63,7 @@ interface AdminHubCard {
 }
 
 interface AdminHubSection {
-  key: 'accesos' | 'estructura' | 'catalogos' | 'sistema';
+  key: 'accesos' | 'estructura' | 'catalogos' | 'mantenimiento' | 'sistema';
   titleKey: string;
   cards: AdminHubCard[];
 }
@@ -179,6 +179,28 @@ const sections: AdminHubSection[] = [
         icon: 'description',
         titleKey: 'admin.adminHub.cards.tiposDocumento.title',
         descriptionKey: 'admin.adminHub.cards.tiposDocumento.description',
+        visible: () => auth.hasPermission('catalogos.ver'),
+      },
+    ],
+  },
+  {
+    key: 'mantenimiento',
+    titleKey: 'admin.adminHub.sections.mantenimiento',
+    cards: [
+      {
+        key: 'tiposTareaMantenimiento',
+        to: '/admin/tipos-tarea-mantenimiento',
+        icon: 'assignment',
+        titleKey: 'admin.adminHub.cards.tiposTareaMantenimiento.title',
+        descriptionKey: 'admin.adminHub.cards.tiposTareaMantenimiento.description',
+        visible: () => auth.hasPermission('catalogos.ver'),
+      },
+      {
+        key: 'planesMantenimiento',
+        to: '/admin/planes-mantenimiento',
+        icon: 'event_repeat',
+        titleKey: 'admin.adminHub.cards.planesMantenimiento.title',
+        descriptionKey: 'admin.adminHub.cards.planesMantenimiento.description',
         visible: () => auth.hasPermission('catalogos.ver'),
       },
     ],

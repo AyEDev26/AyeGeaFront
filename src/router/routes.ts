@@ -276,6 +276,62 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'admin/tipos-tarea-mantenimiento',
+        component: () => import('@/pages/admin/MantenimientoTiposTareaListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.ver',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            { label: 'admin.adminHub.cards.tiposTareaMantenimiento.title' },
+          ],
+        },
+      },
+      {
+        path: 'admin/planes-mantenimiento',
+        component: () => import('@/pages/admin/MantenimientoPlanesListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.ver',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            { label: 'admin.adminHub.cards.planesMantenimiento.title' },
+          ],
+        },
+      },
+      {
+        path: 'admin/planes-mantenimiento/nuevo',
+        component: () => import('@/pages/admin/MantenimientoPlanFormPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.crear',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            {
+              label: 'admin.adminHub.cards.planesMantenimiento.title',
+              to: '/admin/planes-mantenimiento',
+            },
+            { label: 'layout.breadcrumb.new' },
+          ],
+        },
+      },
+      {
+        path: 'admin/planes-mantenimiento/:id',
+        component: () => import('@/pages/admin/MantenimientoPlanFormPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: 'catalogos.ver',
+          breadcrumb: [
+            { label: 'layout.nav.administration', to: '/admin/administracion' },
+            {
+              label: 'admin.adminHub.cards.planesMantenimiento.title',
+              to: '/admin/planes-mantenimiento',
+            },
+            { label: 'layout.breadcrumb.edit' },
+          ],
+        },
+      },
+      {
         path: 'admin/tipos-documento',
         component: () => import('@/pages/admin/TiposDocumentoListPage.vue'),
         meta: {
