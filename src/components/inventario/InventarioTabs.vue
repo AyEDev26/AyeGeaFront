@@ -55,34 +55,38 @@
             v-else-if="carpeta.kind === 'costes'"
             :labels="carpeta.labels ?? []"
           />
-          <InventarioDocumentos
-            v-else-if="carpeta.kind === 'documentos'"
+          <InventarioDocumentos v-else-if="carpeta.kind === 'documentos'" :id="id" />
+          <InventarioProgramaciones
+            v-else-if="carpeta.kind === 'programaciones'"
             :id="id"
-            :refresh-key="documentosRefreshKey"
-          />
-          <InventarioRevisiones
-            v-else-if="carpeta.kind === 'revisiones'"
-            :id="id"
+            :tipo-id="tipoId"
+            :refresh-key="programacionesRefreshKey"
             @changed="refreshKey++"
-            @documento-changed="documentosRefreshKey++"
+            @registrar="openRegistrarIntervencion"
           />
-          <InventarioMantenimientos
-            v-else-if="carpeta.kind === 'mantenimientos'"
+          <InventarioIntervenciones
+            v-else-if="carpeta.kind === 'intervenciones'"
             :id="id"
-            @changed="refreshKey++"
-            @documento-changed="documentosRefreshKey++"
-          />
-          <InventarioItvs
-            v-else-if="carpeta.kind === 'itvs'"
-            :id="id"
-            @changed="refreshKey++"
-            @documento-changed="documentosRefreshKey++"
+            :tipo-id="tipoId"
+            :refresh-key="intervencionesRefreshKey"
+            @changed="onIntervencionesChanged"
           />
           <InventarioRutas v-else-if="carpeta.kind === 'rutas'" :id="id" @changed="refreshKey++" />
           <SkeletonTablePlaceholder v-else :columns="carpeta.columns ?? []" />
         </q-tab-panel>
       </q-tab-panels>
     </GlassCard>
+
+    <!-- «Registrar intervención» desde una programación: programación y tipo precargados. -->
+    <IntervencionFormDialog
+      v-if="tipoId !== 3"
+      v-model="registrarVisible"
+      :elem-inventario-id="id"
+      :es-vehiculo="tipoId === 1"
+      :intervencion="null"
+      :programacion="registrarProgramacion"
+      @saved="onRegistrarSaved"
+    />
   </AdminPageWrapper>
 </template>
 
@@ -91,22 +95,22 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { TipoElemInventarioId } from '@/stores/elemsInventario';
+import type { Programacion } from '@/stores/mantenimientoProgramaciones';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import SkeletonTablePlaceholder from '@/components/inventario/SkeletonTablePlaceholder.vue';
 import SkeletonCostesCard from '@/components/inventario/SkeletonCostesCard.vue';
 import InventarioDocumentos from '@/components/inventario/InventarioDocumentos.vue';
-import InventarioRevisiones from '@/components/inventario/InventarioRevisiones.vue';
-import InventarioMantenimientos from '@/components/inventario/InventarioMantenimientos.vue';
-import InventarioItvs from '@/components/inventario/InventarioItvs.vue';
+import InventarioProgramaciones from '@/components/inventario/InventarioProgramaciones.vue';
+import InventarioIntervenciones from '@/components/inventario/InventarioIntervenciones.vue';
+import IntervencionFormDialog from '@/components/inventario/IntervencionFormDialog.vue';
 import InventarioRutas from '@/components/inventario/InventarioRutas.vue';
 
 type CarpetaKey =
   | 'informacion'
   | 'alertas'
-  | 'mantenimientos'
-  | 'itvs'
-  | 'revisiones'
+  | 'programaciones'
+  | 'intervenciones'
   | 'costes'
   | 'documentos'
   | 'polizas'
@@ -117,7 +121,7 @@ type CarpetaKey =
   | 'plantillas';
 
 type CarpetaKind =
-  'form' | 'table' | 'costes' | 'documentos' | 'revisiones' | 'mantenimientos' | 'itvs' | 'rutas';
+  'form' | 'table' | 'costes' | 'documentos' | 'programaciones' | 'intervenciones' | 'rutas';
 
 interface CarpetaConfig {
   key: CarpetaKey;
@@ -136,10 +140,34 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 
-// Sube cuando una carpeta cambia datos que se reflejan en «Información» (p. ej. revisiones).
+// Sube cuando una carpeta cambia datos que se reflejan en «Información» (p. ej. kms actuales).
 const refreshKey = ref(0);
-// Sube cuando otra carpeta cambia documentos del elemento (la carpeta «Documentos» se recarga).
-const documentosRefreshKey = ref(0);
+// Registrar, editar o eliminar una intervención recalcula las programaciones en el backend:
+// estas claves hacen que cada pestaña (conservada en keep-alive) recargue su listado.
+const programacionesRefreshKey = ref(0);
+const intervencionesRefreshKey = ref(0);
+
+// Diálogo «Registrar intervención» lanzado desde una programación.
+const registrarVisible = ref(false);
+const registrarProgramacion = ref<Programacion | null>(null);
+
+function openRegistrarIntervencion(programacion: Programacion) {
+  registrarProgramacion.value = programacion;
+  registrarVisible.value = true;
+}
+
+// Cambió una intervención desde su pestaña: las programaciones se recalculan.
+function onIntervencionesChanged() {
+  refreshKey.value++;
+  programacionesRefreshKey.value++;
+}
+
+// Alta desde una programación: se refrescan ambas pestañas y «Información».
+function onRegistrarSaved() {
+  refreshKey.value++;
+  programacionesRefreshKey.value++;
+  intervencionesRefreshKey.value++;
+}
 
 const TIPO_KEYS = { 1: 'vehiculos', 2: 'maquinaria', 3: 'epis' } as const;
 const tipoKey = computed(() => TIPO_KEYS[props.tipoId]);
@@ -156,20 +184,15 @@ const ALERTAS: CarpetaConfig = {
   icon: 'notifications',
   columns: col('fecha', 'tipo', 'descripcion', 'prioridad', 'estado'),
 };
-const MANTENIMIENTOS: CarpetaConfig = {
-  key: 'mantenimientos',
-  kind: 'mantenimientos',
-  icon: 'build',
+const PROGRAMACIONES: CarpetaConfig = {
+  key: 'programaciones',
+  kind: 'programaciones',
+  icon: 'event_repeat',
 };
-const ITVS: CarpetaConfig = {
-  key: 'itvs',
-  kind: 'itvs',
-  icon: 'fact_check',
-};
-const REVISIONES: CarpetaConfig = {
-  key: 'revisiones',
-  kind: 'revisiones',
-  icon: 'rule',
+const INTERVENCIONES: CarpetaConfig = {
+  key: 'intervenciones',
+  kind: 'intervenciones',
+  icon: 'history',
 };
 const COSTES: CarpetaConfig = {
   key: 'costes',
@@ -218,14 +241,12 @@ const PLANTILLAS: CarpetaConfig = {
   columns: col('nombre', 'tipo', 'descripcion', 'fecha'),
 };
 
-// Las ITVs y las rutas solo existen para vehículos: la API rechaza otros tipos en POST /itvs
-// y `elem_inventario_id` de las rutas es «solo vehículos».
+// Las rutas solo existen para vehículos: `elem_inventario_id` de las rutas es «solo vehículos».
 const VEHICULOS: CarpetaConfig[] = [
   INFORMACION,
   ALERTAS,
-  MANTENIMIENTOS,
-  ITVS,
-  REVISIONES,
+  PROGRAMACIONES,
+  INTERVENCIONES,
   COSTES,
   DOCUMENTOS,
   POLIZAS,
@@ -234,7 +255,7 @@ const VEHICULOS: CarpetaConfig[] = [
   EQUIPOS,
 ];
 
-const MAQUINARIA: CarpetaConfig[] = VEHICULOS.filter((c) => c.key !== 'itvs' && c.key !== 'rutas');
+const MAQUINARIA: CarpetaConfig[] = VEHICULOS.filter((c) => c.key !== 'rutas');
 
 const CARPETAS: Record<TipoElemInventarioId, CarpetaConfig[]> = {
   1: VEHICULOS,
