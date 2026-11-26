@@ -198,10 +198,10 @@ const { t, locale } = useI18n();
 const auth = useAuthStore();
 const rutasStore = useRutasStore();
 
-const canView = computed(() => auth.hasPermission('rutas.ver'));
-const canCreate = computed(() => auth.hasPermission('rutas.crear'));
-const canEdit = computed(() => auth.hasPermission('rutas.editar'));
-const canDelete = computed(() => auth.hasPermission('rutas.eliminar'));
+const canView = computed(() => auth.hasPermission('mantenimiento_revisiones.ver'));
+const canCreate = computed(() => auth.hasPermission('mantenimiento_revisiones.crear'));
+const canEdit = computed(() => auth.hasPermission('mantenimiento_revisiones.editar'));
+const canDelete = computed(() => auth.hasPermission('mantenimiento_revisiones.eliminar'));
 
 const terminarVisible = ref(false);
 const terminarRuta = ref<Ruta | null>(null);
