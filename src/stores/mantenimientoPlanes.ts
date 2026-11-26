@@ -169,6 +169,23 @@ export const useMantenimientoPlanesStore = defineStore('mantenimientoPlanes', ()
     }
   }
 
+  // Opciones para selectores externos (p. ej. el formulario de vehículos): planes activos,
+  // sin tocar items/meta/filters del listado de administración.
+  async function searchPlanesActivos(
+    nombre = '',
+    perPage = 20,
+  ): Promise<{ id: number; nombre: string }[]> {
+    const response = await api.get<{ data: { items: PlanResource[] } }>('/mantenimiento-planes', {
+      params: {
+        page: 1,
+        per_page: perPage,
+        activo: true,
+        ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
+      },
+    });
+    return response.data.data.items.map((p) => ({ id: p.id, nombre: p.nombre }));
+  }
+
   // Detalle del plan, con sus reglas.
   async function fetchPlan(id: number): Promise<MantenimientoPlan> {
     const response = await api.get<{ data: PlanResource }>(`/mantenimiento-planes/${id}`);
@@ -211,6 +228,7 @@ export const useMantenimientoPlanesStore = defineStore('mantenimientoPlanes', ()
     updateRegla,
     deleteRegla,
     fetchPlanes,
+    searchPlanesActivos,
     fetchPlan,
     createPlan,
     updatePlan,

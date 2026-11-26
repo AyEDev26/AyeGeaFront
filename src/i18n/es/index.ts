@@ -1396,6 +1396,7 @@ export default {
         vehiculo: 'Datos del vehículo',
         maquinaria: 'Datos de la maquinaria',
         epi: 'Datos del EPI',
+        planes: 'Planes',
         imagen: 'Imagen',
       },
       labels: {
@@ -1435,6 +1436,22 @@ export default {
         codInversion: 'Código de inversión',
         vehiculo: 'Vehículo en el que está montada',
         stockMinimo: 'Stock mínimo',
+      },
+      planes: {
+        mantenimiento: 'Plan de mantenimiento',
+        itv: 'Plan de ITV',
+        heredar: 'Heredar',
+        searchHint: 'Escribe para buscar planes activos',
+        noResults: 'Sin resultados',
+        efectivo: 'Plan efectivo: {nombre} (origen: {origen})',
+        sinPlan: 'Sin plan de mantenimiento',
+        sinPlanItv: 'Sin plan de ITV',
+        origen: {
+          elemento: 'elemento',
+          subcategoria: 'subcategoría',
+          categoria: 'categoría',
+        },
+        optionsError: 'No se pudieron cargar los planes.',
       },
       validation: {
         required: 'Este campo es obligatorio.',
@@ -1491,6 +1508,8 @@ export default {
       confirm: 'Duplicar',
       success: 'Elemento duplicado.',
       error: 'No se pudo duplicar el elemento.',
+      planError:
+        'El plan asignado al original no es válido: {message} Cámbialo o quítalo en el original y vuelve a duplicar.',
     },
     export: {
       button: 'Exportar',

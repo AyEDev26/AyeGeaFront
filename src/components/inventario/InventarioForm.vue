@@ -970,6 +970,106 @@
           </div>
         </section>
 
+        <!-- Planes (vehículos y maquinaria) -->
+        <section class="form-section" v-if="tipoId === 1 || tipoId === 2">
+          <div class="form-section__title text-subtitle1 text-weight-bold font-outfit q-mb-sm">
+            {{ t('inventario.form.sections.planes') }}
+          </div>
+          <div class="row q-col-gutter-x-md q-col-gutter-y-xs">
+            <div class="col-12 col-sm-6">
+              <q-select
+                v-if="canEditPlanes"
+                v-model="form.planMantenimientoId"
+                outlined
+                dense
+                hide-bottom-space
+                clearable
+                use-input
+                hide-selected
+                fill-input
+                input-debounce="300"
+                emit-value
+                map-options
+                option-value="id"
+                option-label="label"
+                class="elegant-input"
+                :options="mantenimientoShown"
+                :loading="mantenimientoLoading"
+                :label="t('inventario.form.planes.mantenimiento')"
+                :placeholder="t('inventario.form.planes.heredar')"
+                :hint="planEfectivoHint"
+                :error="!!serverErrors.planMantenimientoId"
+                :error-message="serverErrors.planMantenimientoId"
+                @filter="onFilterMantenimiento"
+                @update:model-value="clearServerError('planMantenimientoId')"
+              >
+                <template #no-option>
+                  <q-item>
+                    <q-item-section class="text-grey">
+                      {{ t('inventario.form.planes.noResults') }}
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+              <q-input
+                v-else
+                :model-value="
+                  planMantenimientoActual?.nombre ?? t('inventario.form.planes.heredar')
+                "
+                outlined
+                dense
+                readonly
+                class="elegant-input"
+                :label="t('inventario.form.planes.mantenimiento')"
+                :hint="planEfectivoHint"
+              />
+            </div>
+            <div class="col-12 col-sm-6" v-if="tipoId === 1">
+              <q-select
+                v-if="canEditPlanes"
+                v-model="form.itvPlanId"
+                outlined
+                dense
+                hide-bottom-space
+                clearable
+                use-input
+                hide-selected
+                fill-input
+                input-debounce="300"
+                emit-value
+                map-options
+                option-value="id"
+                option-label="label"
+                class="elegant-input"
+                :options="itvShown"
+                :loading="itvLoading"
+                :label="t('inventario.form.planes.itv')"
+                :error="!!serverErrors.itvPlanId"
+                :error-message="serverErrors.itvPlanId"
+                @filter="onFilterItv"
+                @update:model-value="clearServerError('itvPlanId')"
+              >
+                <template #no-option>
+                  <q-item>
+                    <q-item-section class="text-grey">
+                      {{ t('inventario.form.planes.noResults') }}
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+              <q-input
+                v-else
+                :model-value="itvPlanActual?.nombre ?? t('inventario.form.planes.sinPlanItv')"
+                outlined
+                dense
+                readonly
+                class="elegant-input"
+                :label="t('inventario.form.planes.itv')"
+              />
+            </div>
+          </div>
+        </section>
+
         <!-- Bloque específico del tipo -->
         <section class="form-section" v-if="form.epi">
           <div class="form-section__title text-subtitle1 text-weight-bold font-outfit q-mb-sm">
@@ -1021,6 +1121,7 @@ import { useI18n } from 'vue-i18n';
 import {
   useElemsInventarioStore,
   type ElemInventarioForm,
+  type PlanMantenimientoEfectivo,
   type TipoElemInventarioId,
 } from '@/stores/elemsInventario';
 import { useCategoriasStore } from '@/stores/categorias';
@@ -1034,6 +1135,8 @@ import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { useInventarioPdf } from '@/composables/useInventarioPdf';
 import { useAuthStore } from '@/stores/auth';
+import { useMantenimientoPlanesStore } from '@/stores/mantenimientoPlanes';
+import { useItvPlanesStore } from '@/stores/itvPlanes';
 import InventarioDuplicarDialog from '@/components/inventario/InventarioDuplicarDialog.vue';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
@@ -1059,6 +1162,8 @@ const departamentosStore = useDepartamentosStore();
 const proveedoresStore = useProveedoresStore();
 const auxiliaresStore = useAuxiliaresInventarioStore();
 const usersStore = useUsersStore();
+const mantenimientoPlanesStore = useMantenimientoPlanesStore();
+const itvPlanesStore = useItvPlanesStore();
 const { loading: generatingPdf, generate: generatePdf } = useInventarioPdf();
 const auth = useAuthStore();
 const canDuplicate = computed(() => auth.hasPermission('elementos_inventario.crear'));
@@ -1154,6 +1259,8 @@ function emptyForm(): ElemInventarioForm {
       comentario: null,
       proveedorId: null,
       nSerie: null,
+      planMantenimientoId: null,
+      itvPlanId: null,
     },
     props.tipoId,
   );
@@ -1352,6 +1459,105 @@ async function loadSelectOptions() {
   }
 }
 
+// --- Planes (vehículos y maquinaria) ------------------------------------------
+
+const canEditPlanes = computed(() =>
+  auth.hasPermission(
+    isEditMode.value ? 'elementos_inventario.editar' : 'elementos_inventario.crear',
+  ),
+);
+
+// Datos de solo lectura del detalle: plan propio, plan efectivo e ITV (pueden estar inactivos).
+const planMantenimientoActual = ref<{ id: number; nombre: string } | null>(null);
+const planEfectivo = ref<PlanMantenimientoEfectivo | null>(null);
+const itvPlanActual = ref<{ id: number; nombre: string } | null>(null);
+
+const mantenimientoOptions = ref<SelectOption[]>([]);
+const itvOptions = ref<SelectOption[]>([]);
+const mantenimientoLoading = ref(false);
+const itvLoading = ref(false);
+
+// Las opciones remotas solo incluyen planes activos: se añade el plan actual aunque esté inactivo.
+function withCurrent(
+  options: SelectOption[],
+  current: { id: number; nombre: string } | null,
+  selectedId: number | null,
+) {
+  if (!current || selectedId !== current.id || options.some((o) => o.id === current.id)) {
+    return options;
+  }
+  return [{ id: current.id, label: current.nombre }, ...options];
+}
+
+const mantenimientoShown = computed(() =>
+  withCurrent(
+    mantenimientoOptions.value,
+    planMantenimientoActual.value,
+    form.value.planMantenimientoId,
+  ),
+);
+const itvShown = computed(() =>
+  withCurrent(itvOptions.value, itvPlanActual.value, form.value.itvPlanId),
+);
+
+const planEfectivoHint = computed(() => {
+  const efectivo = planEfectivo.value;
+  if (!efectivo) return t('inventario.form.planes.sinPlan');
+  return t('inventario.form.planes.efectivo', {
+    nombre: efectivo.nombre,
+    origen: t(`inventario.form.planes.origen.${efectivo.origen}`),
+  });
+});
+
+// Búsqueda remota; ante un error (p. ej. 403) se avisa y el valor actual sigue visible.
+async function searchPlanes(
+  search: (text: string) => Promise<{ id: number; nombre: string }[]>,
+  target: typeof mantenimientoOptions,
+  loadingFlag: typeof mantenimientoLoading,
+  text: string,
+  update: (callback: () => void) => void,
+  abort: () => void,
+) {
+  loadingFlag.value = true;
+  try {
+    const result = await search(text);
+    update(() => {
+      target.value = result.map((p) => ({ id: p.id, label: p.nombre }));
+    });
+  } catch (error) {
+    abort();
+    notifyError(error, t('inventario.form.planes.optionsError'));
+  } finally {
+    loadingFlag.value = false;
+  }
+}
+
+function onFilterMantenimiento(
+  text: string,
+  update: (callback: () => void) => void,
+  abort: () => void,
+) {
+  void searchPlanes(
+    (v) => mantenimientoPlanesStore.searchPlanesActivos(v),
+    mantenimientoOptions,
+    mantenimientoLoading,
+    text,
+    update,
+    abort,
+  );
+}
+
+function onFilterItv(text: string, update: (callback: () => void) => void, abort: () => void) {
+  void searchPlanes(
+    (v) => itvPlanesStore.searchPlanesActivos(v),
+    itvOptions,
+    itvLoading,
+    text,
+    update,
+    abort,
+  );
+}
+
 // --- Imagen ------------------------------------------------------------------
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -1430,6 +1636,9 @@ async function loadElem(id: number) {
     }
     form.value = withBlock(detail.form, props.tipoId);
     currentImageUrl.value = detail.imagenUrl;
+    planMantenimientoActual.value = detail.planMantenimiento;
+    planEfectivo.value = detail.planMantenimientoEfectivo;
+    itvPlanActual.value = detail.itvPlan;
   } catch (error) {
     notifyError(error, t('inventario.form.loadError'));
     void router.replace(listPath.value);

@@ -158,6 +158,23 @@ export const useItvPlanesStore = defineStore('itvPlanes', () => {
   }
 
   // Detalle del plan, con sus tramos.
+  // Opciones para selectores externos (p. ej. el formulario de vehículos): planes activos,
+  // sin tocar items/meta/filters del listado de administración.
+  async function searchPlanesActivos(
+    buscar = '',
+    perPage = 20,
+  ): Promise<{ id: number; nombre: string }[]> {
+    const response = await api.get<{ data: { items: PlanResource[] } }>('/itv-planes', {
+      params: {
+        page: 1,
+        per_page: perPage,
+        activo: true,
+        ...(buscar.trim() ? { buscar: buscar.trim() } : {}),
+      },
+    });
+    return response.data.data.items.map((p) => ({ id: p.id, nombre: p.nombre }));
+  }
+
   async function fetchPlan(id: number): Promise<ItvPlan> {
     const response = await api.get<{ data: PlanResource }>(`/itv-planes/${id}`);
     return mapPlan(response.data.data);
@@ -183,6 +200,7 @@ export const useItvPlanesStore = defineStore('itvPlanes', () => {
     filters,
     loading,
     fetchPlanes,
+    searchPlanesActivos,
     fetchPlan,
     createPlan,
     updatePlan,

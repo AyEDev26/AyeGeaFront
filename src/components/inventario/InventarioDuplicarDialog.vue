@@ -25,6 +25,9 @@
             @update:model-value="serverError = ''"
           />
         </q-form>
+        <q-banner v-if="planError" dense rounded class="bg-red-1 text-red-9 q-mt-md">
+          {{ t('inventario.duplicar.planError', { message: planError }) }}
+        </q-banner>
       </q-card-section>
 
       <q-card-actions align="right">
@@ -83,6 +86,7 @@ const MAX_REFERENCIA = 20;
 const formRef = ref<QForm | null>(null);
 const referencia = ref('');
 const serverError = ref('');
+const planError = ref(''); // 422 en los planes copiados del original (p. ej. plan inactivo)
 const saving = ref(false);
 
 const referenciaRules = [
@@ -96,6 +100,7 @@ watch(visible, (isVisible) => {
   if (isVisible) {
     referencia.value = '';
     serverError.value = '';
+    planError.value = '';
     formRef.value?.resetValidation();
   }
 });
@@ -111,12 +116,20 @@ function referenciaServerError(error: unknown): string | null {
   return errors?.referencia?.[0] ?? null;
 }
 
+// Devuelve el mensaje del 422 asociado a los planes copiados, si lo hay.
+function planServerError(error: unknown): string | null {
+  if (!(error instanceof AxiosError) || error.response?.status !== 422) return null;
+  const errors = (error.response.data as { errors?: Record<string, string[]> } | undefined)?.errors;
+  return errors?.plan_mantenimiento_id?.[0] ?? errors?.itv_plan_id?.[0] ?? null;
+}
+
 async function onSubmit() {
   if (saving.value) return;
   const isValid = await formRef.value?.validate();
   if (!isValid) return;
 
   serverError.value = '';
+  planError.value = '';
   saving.value = true;
   try {
     const detail = await elemsStore.fetchElem(props.elemId);
@@ -128,8 +141,11 @@ async function onSubmit() {
     void router.push(`/inventario/${TIPO_KEYS[props.tipoId]}/${newId}/editar`);
   } catch (error) {
     const referenciaError = referenciaServerError(error);
+    const planErrorMessage = planServerError(error);
     if (referenciaError) {
       serverError.value = referenciaError;
+    } else if (planErrorMessage) {
+      planError.value = planErrorMessage;
     } else {
       $q.notify({
         type: 'negative',

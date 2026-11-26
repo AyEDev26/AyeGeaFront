@@ -1394,6 +1394,7 @@ export default {
         vehiculo: 'Vehicle data',
         maquinaria: 'Machinery data',
         epi: 'PPE data',
+        planes: 'Plans',
         imagen: 'Image',
       },
       labels: {
@@ -1433,6 +1434,22 @@ export default {
         codInversion: 'Investment code',
         vehiculo: 'Vehicle it is mounted on',
         stockMinimo: 'Minimum stock',
+      },
+      planes: {
+        mantenimiento: 'Maintenance plan',
+        itv: 'Inspection (ITV) plan',
+        heredar: 'Inherit',
+        searchHint: 'Type to search active plans',
+        noResults: 'No results',
+        efectivo: 'Effective plan: {nombre} (origin: {origen})',
+        sinPlan: 'No maintenance plan',
+        sinPlanItv: 'No inspection plan',
+        origen: {
+          elemento: 'item',
+          subcategoria: 'subcategory',
+          categoria: 'category',
+        },
+        optionsError: 'Plans could not be loaded.',
       },
       validation: {
         required: 'This field is required.',
@@ -1489,6 +1506,8 @@ export default {
       confirm: 'Duplicate',
       success: 'Item duplicated.',
       error: 'Could not duplicate the item.',
+      planError:
+        'The plan assigned to the original is not valid: {message} Change or remove it on the original and duplicate again.',
     },
     export: {
       button: 'Export',

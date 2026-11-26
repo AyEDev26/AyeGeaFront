@@ -4,6 +4,8 @@ import { todayLocal } from '@/utils/date';
 // Copia profunda del formulario guardado con los datos propios de cada unidad reiniciados
 // (incluidos los campos de solo lectura; kmsIniciales y horasIniciales sí se copian).
 // No muta el original; la imagen no forma parte del formulario.
+// Los planes asignados (planMantenimientoId, itvPlanId) se conservan tal cual vía la copia profunda;
+// si el plan se desactivó, el backend responde 422 al guardar y el usuario elige otro.
 export function buildDuplicateForm(
   detailForm: ElemInventarioForm,
   referencia: string,

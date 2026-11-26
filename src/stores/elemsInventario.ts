@@ -118,9 +118,19 @@ export interface ElemInventarioForm {
   comentario: string | null;
   proveedorId: number | null;
   nSerie: string | null;
+  // Plan de mantenimiento propio (tipos 1 y 2); null = hereda de subcategoría o categoría.
+  planMantenimientoId: number | null;
+  // Plan de ITV (solo vehículos, tipo 1).
+  itvPlanId: number | null;
   vehiculo?: ElemInventarioVehiculoForm;
   maquinaria?: ElemInventarioMaquinariaForm;
   epi?: { stockMinimo: number | null };
+}
+
+export interface PlanMantenimientoEfectivo {
+  id: number;
+  nombre: string;
+  origen: 'elemento' | 'subcategoria' | 'categoria';
 }
 
 // Resultado de GET /elems-inventario/{id}: el formulario más los datos que no se editan en él.
@@ -131,6 +141,10 @@ export interface ElemInventarioDetail {
   // Nombres de categoría y subcategoría (el formulario solo guarda sus ids).
   categoria: NamedRef | null;
   subcategoria: NamedRef | null;
+  // Planes (solo lectura): nombres y plan efectivo resuelto por la API.
+  planMantenimiento: NamedRef | null;
+  planMantenimientoEfectivo: PlanMantenimientoEfectivo | null;
+  itvPlan: NamedRef | null;
   form: ElemInventarioForm;
 }
 
@@ -196,6 +210,15 @@ interface ElemInventarioDetailResource extends ElemInventarioResource {
   comentario?: string | null;
   proveedor_id?: number | null;
   n_serie?: string | null;
+  plan_mantenimiento_id?: number | null;
+  itv_plan_id?: number | null;
+  plan_mantenimiento?: NamedRef | null;
+  plan_mantenimiento_efectivo?: {
+    id: number;
+    nombre: string;
+    origen?: string | null;
+  } | null;
+  itv_plan?: NamedRef | null;
   vehiculo?: {
     matricula?: string | null;
     marca?: string | null;
@@ -312,6 +335,15 @@ function toNumber(value: string | number | null | undefined): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
+function mapPlanEfectivo(
+  ref: ElemInventarioDetailResource['plan_mantenimiento_efectivo'],
+): PlanMantenimientoEfectivo | null {
+  if (!ref) return null;
+  const origen =
+    ref.origen === 'subcategoria' || ref.origen === 'categoria' ? ref.origen : 'elemento';
+  return { id: ref.id, nombre: ref.nombre, origen };
+}
+
 function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail {
   const form: ElemInventarioForm = {
     nombre: resource.nombre,
@@ -330,6 +362,8 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
     comentario: resource.comentario ?? null,
     proveedorId: resource.proveedor_id ?? null,
     nSerie: resource.n_serie ?? null,
+    planMantenimientoId: resource.plan_mantenimiento_id ?? resource.plan_mantenimiento?.id ?? null,
+    itvPlanId: resource.itv_plan_id ?? resource.itv_plan?.id ?? null,
   };
   const v = resource.vehiculo;
   if (v) {
@@ -380,6 +414,9 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
     imagenUrl: resource.imagenUrl ?? null,
     categoria: mapNamed(resource.categoria),
     subcategoria: mapNamed(resource.subcategoria),
+    planMantenimiento: mapNamed(resource.plan_mantenimiento),
+    planMantenimientoEfectivo: mapPlanEfectivo(resource.plan_mantenimiento_efectivo),
+    itvPlan: mapNamed(resource.itv_plan),
     form,
   };
 }
@@ -394,6 +431,8 @@ function buildBlockPayload(tipoId: TipoElemInventarioId, form: ElemInventarioFor
   if (tipoId === 1 && form.vehiculo) {
     const v = form.vehiculo;
     return {
+      plan_mantenimiento_id: form.planMantenimientoId,
+      itv_plan_id: form.itvPlanId,
       vehiculo: {
         matricula: nullIfBlank(v.matricula),
         marca: nullIfBlank(v.marca),
@@ -416,6 +455,7 @@ function buildBlockPayload(tipoId: TipoElemInventarioId, form: ElemInventarioFor
   if (tipoId === 2 && form.maquinaria) {
     const m = form.maquinaria;
     return {
+      plan_mantenimiento_id: form.planMantenimientoId,
       maquinaria: {
         marca: nullIfBlank(m.marca),
         modelo: nullIfBlank(m.modelo),
