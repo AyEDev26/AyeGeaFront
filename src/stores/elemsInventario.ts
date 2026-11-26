@@ -679,6 +679,28 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     return [...byId.values()];
   }
 
+  // Búsqueda ligera por nombre en los 3 tipos (máx. 20 por tipo), sin tocar byTipo.
+  // Sirve a selectores remotos (p. ej. dispositivo de «hombre caído» de una ruta).
+  async function searchElemsByNombre(
+    nombre: string,
+  ): Promise<{ id: number; nombre: string; referencia: string | null }[]> {
+    const tipos: TipoElemInventarioId[] = [1, 2, 3];
+    const results = await Promise.all(
+      tipos.map((tipoId) =>
+        api.get<{ data: { items: ElemInventarioResource[] } }>('/elems-inventario', {
+          params: {
+            tipo_elemento_inventario_id: tipoId,
+            per_page: 20,
+            ...buildFilterParams(tipoId, { nombre: nombre.trim() }),
+          },
+        }),
+      ),
+    );
+    return results
+      .flatMap((response) => response.data.data.items.map(mapElem))
+      .map((elem) => ({ id: elem.id, nombre: elem.nombre, referencia: elem.referencia }));
+  }
+
   // Busca por referencia exacta (sin distinguir mayúsculas) en los 3 tipos, sin tocar byTipo.
   // El filtro de la API puede ser parcial: la igualdad exacta se comprueba en cliente.
   // Si alguna petición falla se propaga el error y no se devuelve ningún resultado.
@@ -717,5 +739,6 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     fetchAllVehiculos,
     fetchAllElems,
     findElemByReferencia,
+    searchElemsByNombre,
   };
 });

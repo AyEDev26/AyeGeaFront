@@ -78,6 +78,7 @@
             @changed="refreshKey++"
             @documento-changed="documentosRefreshKey++"
           />
+          <InventarioRutas v-else-if="carpeta.kind === 'rutas'" :id="id" @changed="refreshKey++" />
           <SkeletonTablePlaceholder v-else :columns="carpeta.columns ?? []" />
         </q-tab-panel>
       </q-tab-panels>
@@ -98,6 +99,7 @@ import InventarioDocumentos from '@/components/inventario/InventarioDocumentos.v
 import InventarioRevisiones from '@/components/inventario/InventarioRevisiones.vue';
 import InventarioMantenimientos from '@/components/inventario/InventarioMantenimientos.vue';
 import InventarioItvs from '@/components/inventario/InventarioItvs.vue';
+import InventarioRutas from '@/components/inventario/InventarioRutas.vue';
 
 type CarpetaKey =
   | 'informacion'
@@ -115,7 +117,7 @@ type CarpetaKey =
   | 'plantillas';
 
 type CarpetaKind =
-  'form' | 'table' | 'costes' | 'documentos' | 'revisiones' | 'mantenimientos' | 'itvs';
+  'form' | 'table' | 'costes' | 'documentos' | 'revisiones' | 'mantenimientos' | 'itvs' | 'rutas';
 
 interface CarpetaConfig {
   key: CarpetaKey;
@@ -188,9 +190,8 @@ const POLIZAS: CarpetaConfig = {
 };
 const RUTAS: CarpetaConfig = {
   key: 'rutas',
-  kind: 'table',
+  kind: 'rutas',
   icon: 'route',
-  columns: col('fecha', 'origen', 'destino', 'kilometros', 'responsable'),
 };
 const PERSONAS: CarpetaConfig = {
   key: 'personas',
@@ -217,7 +218,8 @@ const PLANTILLAS: CarpetaConfig = {
   columns: col('nombre', 'tipo', 'descripcion', 'fecha'),
 };
 
-// Las ITVs solo existen para vehículos: la API rechaza otros tipos en POST /itvs.
+// Las ITVs y las rutas solo existen para vehículos: la API rechaza otros tipos en POST /itvs
+// y `elem_inventario_id` de las rutas es «solo vehículos».
 const VEHICULOS: CarpetaConfig[] = [
   INFORMACION,
   ALERTAS,
@@ -232,7 +234,7 @@ const VEHICULOS: CarpetaConfig[] = [
   EQUIPOS,
 ];
 
-const MAQUINARIA: CarpetaConfig[] = VEHICULOS.filter((c) => c.key !== 'itvs');
+const MAQUINARIA: CarpetaConfig[] = VEHICULOS.filter((c) => c.key !== 'itvs' && c.key !== 'rutas');
 
 const CARPETAS: Record<TipoElemInventarioId, CarpetaConfig[]> = {
   1: VEHICULOS,
