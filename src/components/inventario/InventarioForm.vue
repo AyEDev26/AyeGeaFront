@@ -519,46 +519,49 @@
                 @update:model-value="clearServerError('fechaCompra')"
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+            <div class="col-12 col-sm-6 col-md-3">
               <q-input
-                :model-value="form.vehiculo.ultimaRevision"
+                v-model="form.vehiculo.fechaPrimeraMatriculacion"
                 outlined
                 dense
                 hide-bottom-space
-                disable
                 class="elegant-input"
-                :label="t('inventario.form.labels.ultimaRevision')"
+                :label="t('inventario.form.labels.fechaPrimeraMatriculacion')"
                 type="date"
                 stack-label
+                :error="!!serverErrors.fechaPrimeraMatriculacion"
+                :error-message="serverErrors.fechaPrimeraMatriculacion"
+                @update:model-value="clearServerError('fechaPrimeraMatriculacion')"
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+            <div class="col-12 col-sm-6 col-md-3">
               <q-input
-                :model-value="form.vehiculo.proximaRevision"
+                v-model="form.vehiculo.fechaUltimaItvInicial"
                 outlined
                 dense
                 hide-bottom-space
-                disable
                 class="elegant-input"
-                :label="t('inventario.form.labels.proximaRevision')"
+                :label="t('inventario.form.labels.fechaUltimaItvInicial')"
                 type="date"
                 stack-label
+                :error="!!serverErrors.fechaUltimaItvInicial"
+                :error-message="serverErrors.fechaUltimaItvInicial"
+                @update:model-value="clearServerError('fechaUltimaItvInicial')"
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
-              <q-select
-                :model-value="form.vehiculo.estadoRevisionId"
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input
+                v-model="form.vehiculo.fechaVencimientoItvInicial"
                 outlined
                 dense
                 hide-bottom-space
-                disable
-                emit-value
-                map-options
-                option-value="id"
-                option-label="label"
                 class="elegant-input"
-                :options="estadoRevisionSelect.shown.value"
-                :label="t('inventario.form.labels.estadoRevision')"
+                :label="t('inventario.form.labels.fechaVencimientoItvInicial')"
+                type="date"
+                stack-label
+                :error="!!serverErrors.fechaVencimientoItvInicial"
+                :error-message="serverErrors.fechaVencimientoItvInicial"
+                @update:model-value="clearServerError('fechaVencimientoItvInicial')"
               />
             </div>
             <div class="col-12 col-sm-6 col-md-3">
@@ -792,51 +795,9 @@
                 @update:model-value="clearServerError('fechaCompra')"
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
-              <q-input
-                :model-value="form.maquinaria.ultimaRevision"
-                outlined
-                dense
-                hide-bottom-space
-                disable
-                class="elegant-input"
-                :label="t('inventario.form.labels.ultimaRevision')"
-                type="date"
-                stack-label
-              />
-            </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
-              <q-input
-                :model-value="form.maquinaria.proximaRevision"
-                outlined
-                dense
-                hide-bottom-space
-                disable
-                class="elegant-input"
-                :label="t('inventario.form.labels.proximaRevision')"
-                type="date"
-                stack-label
-              />
-            </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
-              <q-select
-                :model-value="form.maquinaria.estadoRevisionId"
-                outlined
-                dense
-                hide-bottom-space
-                disable
-                emit-value
-                map-options
-                option-value="id"
-                option-label="label"
-                class="elegant-input"
-                :options="estadoRevisionSelect.shown.value"
-                :label="t('inventario.form.labels.estadoRevision')"
-              />
-            </div>
             <div class="col-12 col-sm-6 col-md-3">
               <q-select
-                v-model="form.maquinaria.periodicidadId"
+                v-model="form.maquinaria.tipoFuncionamientoId"
                 outlined
                 dense
                 hide-bottom-space
@@ -850,12 +811,82 @@
                 option-value="id"
                 option-label="label"
                 class="elegant-input"
-                :options="periodicidadSelect.shown.value"
-                :label="t('inventario.form.labels.periodicidad')"
-                :error="!!serverErrors.periodicidadId"
-                :error-message="serverErrors.periodicidadId"
-                @filter="periodicidadSelect.onFilter"
-                @update:model-value="clearServerError('periodicidadId')"
+                :options="tipoFuncionamientoSelect.shown.value"
+                :label="t('inventario.form.labels.tipoFuncionamiento')"
+                :error="!!serverErrors.tipoFuncionamientoId"
+                :error-message="serverErrors.tipoFuncionamientoId"
+                @filter="tipoFuncionamientoSelect.onFilter"
+                @update:model-value="clearServerError('tipoFuncionamientoId')"
+              />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input
+                :model-value="form.maquinaria.kmsIniciales"
+                outlined
+                dense
+                hide-bottom-space
+                type="number"
+                min="0"
+                step="1"
+                class="elegant-input"
+                :label="t('inventario.form.labels.kmsIniciales')"
+                :rules="[nonNegativeRule]"
+                lazy-rules
+                :error="!!serverErrors.kmsIniciales"
+                :error-message="serverErrors.kmsIniciales"
+                @update:model-value="
+                  (val) => {
+                    setBlockNumber('maquinaria', 'kmsIniciales', val);
+                    clearServerError('kmsIniciales');
+                  }
+                "
+              />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <q-input
+                :model-value="form.maquinaria.horasIniciales"
+                outlined
+                dense
+                hide-bottom-space
+                type="number"
+                min="0"
+                step="1"
+                class="elegant-input"
+                :label="t('inventario.form.labels.horasIniciales')"
+                :rules="[nonNegativeRule]"
+                lazy-rules
+                :error="!!serverErrors.horasIniciales"
+                :error-message="serverErrors.horasIniciales"
+                @update:model-value="
+                  (val) => {
+                    setBlockNumber('maquinaria', 'horasIniciales', val);
+                    clearServerError('horasIniciales');
+                  }
+                "
+              />
+            </div>
+            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+              <q-input
+                :model-value="form.maquinaria.kmsActuales"
+                outlined
+                dense
+                hide-bottom-space
+                disable
+                type="number"
+                class="elegant-input"
+                :label="t('inventario.form.labels.kmsActuales')"
+              />
+            </div>
+            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+              <q-input
+                :model-value="form.maquinaria.horasActuales"
+                outlined
+                dense
+                hide-bottom-space
+                disable
+                type="number"
+                class="elegant-input"
+                :label="t('inventario.form.labels.horasActuales')"
               />
             </div>
             <div class="col-12 col-sm-6 col-md-3">
@@ -999,7 +1030,6 @@ import { useUbicacionesStore, type Ubicacion } from '@/stores/ubicaciones';
 import { useDepartamentosStore } from '@/stores/departamentos';
 import { useProveedoresStore } from '@/stores/proveedores';
 import { useAuxiliaresInventarioStore } from '@/stores/auxiliaresInventario';
-import { usePeriodicidadesStore } from '@/stores/periodicidades';
 import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { useInventarioPdf } from '@/composables/useInventarioPdf';
@@ -1028,7 +1058,6 @@ const ubicacionesStore = useUbicacionesStore();
 const departamentosStore = useDepartamentosStore();
 const proveedoresStore = useProveedoresStore();
 const auxiliaresStore = useAuxiliaresInventarioStore();
-const periodicidadesStore = usePeriodicidadesStore();
 const usersStore = useUsersStore();
 const { loading: generatingPdf, generate: generatePdf } = useInventarioPdf();
 const auth = useAuthStore();
@@ -1070,9 +1099,9 @@ function withBlock(base: ElemInventarioForm, tipoId: TipoElemInventarioId): Elem
       marca: null,
       modelo: null,
       fechaCompra: null,
-      ultimaRevision: null,
-      proximaRevision: null,
-      estadoRevisionId: null,
+      fechaPrimeraMatriculacion: null,
+      fechaUltimaItvInicial: null,
+      fechaVencimientoItvInicial: null,
       renting: false,
       precio: null,
       kmsIniciales: null,
@@ -1089,14 +1118,15 @@ function withBlock(base: ElemInventarioForm, tipoId: TipoElemInventarioId): Elem
       marca: null,
       modelo: null,
       fechaCompra: null,
-      ultimaRevision: null,
-      proximaRevision: null,
-      estadoRevisionId: null,
+      tipoFuncionamientoId: null,
+      kmsIniciales: null,
+      horasIniciales: null,
+      kmsActuales: null,
+      horasActuales: null,
       codInversion: null,
       precio: null,
       responsableId: null,
       vehiculoId: null,
-      periodicidadId: null,
       critico: false,
     };
   } else {
@@ -1226,11 +1256,9 @@ const allUbicaciones = ref<Ubicacion[]>([]);
 const departamentos = ref<SelectOption[]>([]);
 const proveedores = ref<SelectOption[]>([]);
 const estados = ref<SelectOption[]>([]);
-const estadosRevision = ref<SelectOption[]>([]);
 const tiposFuncionamiento = ref<SelectOption[]>([]);
 const responsables = ref<SelectOption[]>([]);
 const vehiculos = ref<SelectOption[]>([]);
-const periodicidades = ref<SelectOption[]>([]);
 
 const categoriaSelect = createSelect(() => categorias.value);
 const subcategoriaSelect = createSelect(() =>
@@ -1246,11 +1274,9 @@ const ubicacionSelect = createSelect(() =>
 );
 const departamentoSelect = createSelect(() => departamentos.value);
 const proveedorSelect = createSelect(() => proveedores.value);
-const estadoRevisionSelect = createSelect(() => estadosRevision.value);
 const tipoFuncionamientoSelect = createSelect(() => tiposFuncionamiento.value);
 const responsableSelect = createSelect(() => responsables.value);
 const vehiculoSelect = createSelect(() => vehiculos.value);
-const periodicidadSelect = createSelect(() => periodicidades.value);
 
 // Si GET /estados falla (403), se usan los dos estados conocidos para no bloquear el formulario.
 const estadoOptions = computed<SelectOption[]>(() =>
@@ -1291,18 +1317,16 @@ async function loadSelectOptions() {
       .fetchEstados()
       .then((r) => (estados.value = r.map((e) => ({ id: e.id, label: e.descripcion })))),
   ];
-  // Vehículos y maquinaria comparten estado de revisión y responsable.
+  // Vehículos y maquinaria comparten responsable.
   if (props.tipoId !== 3) {
     loaders.push(
-      auxiliaresStore
-        .fetchEstadosRevision()
-        .then((r) => (estadosRevision.value = r.map((e) => ({ id: e.id, label: e.descripcion })))),
       usersStore
         .fetchUsersSelector()
         .then((r) => (responsables.value = r.map((u) => ({ id: u.id, label: u.name })))),
     );
   }
-  if (props.tipoId === 1) {
+  // Vehículos y maquinaria comparten tipo de funcionamiento.
+  if (props.tipoId === 1 || props.tipoId === 2) {
     loaders.push(
       auxiliaresStore
         .fetchTiposFuncionamiento()
@@ -1320,9 +1344,6 @@ async function loadSelectOptions() {
             label: `${[v.referencia, v.matricula].filter(Boolean).join(' / ')} ${v.nombre}`.trim(),
           }))),
       ),
-      periodicidadesStore
-        .fetchAllPeriodicidades()
-        .then((r) => (periodicidades.value = r.map((p) => ({ id: p.id, label: p.descripcion })))),
     );
   }
   const results = await Promise.allSettled(loaders);

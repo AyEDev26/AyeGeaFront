@@ -68,9 +68,9 @@ export interface ElemInventarioVehiculoForm {
   marca: string | null;
   modelo: string | null;
   fechaCompra: string | null;
-  ultimaRevision: string | null;
-  proximaRevision: string | null;
-  estadoRevisionId: number | null;
+  fechaPrimeraMatriculacion: string | null;
+  fechaUltimaItvInicial: string | null;
+  fechaVencimientoItvInicial: string | null;
   renting: boolean;
   precio: number | null;
   kmsIniciales: number | null;
@@ -88,15 +88,16 @@ export interface ElemInventarioMaquinariaForm {
   marca: string | null;
   modelo: string | null;
   fechaCompra: string | null;
+  tipoFuncionamientoId: number | null;
+  kmsIniciales: number | null;
+  horasIniciales: number | null;
   // Solo lectura (vienen del Resource, no se envían).
-  ultimaRevision: string | null;
-  proximaRevision: string | null;
-  estadoRevisionId: number | null;
+  kmsActuales: number | null;
+  horasActuales: number | null;
   codInversion: string | null;
   precio: number | null;
   responsableId: number | null;
   vehiculoId: number | null;
-  periodicidadId: number | null;
   critico: boolean;
 }
 
@@ -200,9 +201,9 @@ interface ElemInventarioDetailResource extends ElemInventarioResource {
     marca?: string | null;
     modelo?: string | null;
     fecha_compra?: string | null;
-    ultima_revision?: string | null;
-    proxima_revision?: string | null;
-    estado_revision_id?: number | null;
+    fecha_primera_matriculacion?: string | null;
+    fecha_ultima_itv_inicial?: string | null;
+    fecha_vencimiento_itv_inicial?: string | null;
     renting?: boolean | null;
     precio?: string | number | null;
     kms_iniciales?: number | null;
@@ -218,14 +219,15 @@ interface ElemInventarioDetailResource extends ElemInventarioResource {
     marca?: string | null;
     modelo?: string | null;
     fecha_compra?: string | null;
-    ultima_revision?: string | null;
-    proxima_revision?: string | null;
-    estado_revision_id?: number | null;
+    tipo_funcionamiento_id?: number | null;
+    kms_iniciales?: number | null;
+    horas_iniciales?: number | null;
+    kms_actuales?: number | null;
+    horas_actuales?: number | null;
     cod_inversion?: string | null;
     precio?: string | number | null;
     responsable_id?: number | null;
     vehiculo_id?: number | null;
-    periodicidad_id?: number | null;
     critico?: boolean | null;
   } | null;
 }
@@ -336,9 +338,9 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
       marca: v.marca ?? null,
       modelo: v.modelo ?? null,
       fechaCompra: toDate(v.fecha_compra),
-      ultimaRevision: toDate(v.ultima_revision),
-      proximaRevision: toDate(v.proxima_revision),
-      estadoRevisionId: v.estado_revision_id ?? null,
+      fechaPrimeraMatriculacion: toDate(v.fecha_primera_matriculacion),
+      fechaUltimaItvInicial: toDate(v.fecha_ultima_itv_inicial),
+      fechaVencimientoItvInicial: toDate(v.fecha_vencimiento_itv_inicial),
       renting: v.renting ?? false,
       precio: toNumber(v.precio),
       kmsIniciales: v.kms_iniciales ?? null,
@@ -357,14 +359,15 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
       marca: m.marca ?? null,
       modelo: m.modelo ?? null,
       fechaCompra: toDate(m.fecha_compra),
-      ultimaRevision: toDate(m.ultima_revision),
-      proximaRevision: toDate(m.proxima_revision),
-      estadoRevisionId: m.estado_revision_id ?? null,
+      tipoFuncionamientoId: m.tipo_funcionamiento_id ?? null,
+      kmsIniciales: m.kms_iniciales ?? null,
+      horasIniciales: m.horas_iniciales ?? null,
+      kmsActuales: m.kms_actuales ?? null,
+      horasActuales: m.horas_actuales ?? null,
       codInversion: m.cod_inversion ?? null,
       precio: toNumber(m.precio),
       responsableId: m.responsable_id ?? null,
       vehiculoId: m.vehiculo_id ?? null,
-      periodicidadId: m.periodicidad_id ?? null,
       critico: m.critico ?? false,
     };
   }
@@ -396,6 +399,9 @@ function buildBlockPayload(tipoId: TipoElemInventarioId, form: ElemInventarioFor
         marca: nullIfBlank(v.marca),
         modelo: nullIfBlank(v.modelo),
         fecha_compra: v.fechaCompra || null,
+        fecha_primera_matriculacion: v.fechaPrimeraMatriculacion || null,
+        fecha_ultima_itv_inicial: v.fechaUltimaItvInicial || null,
+        fecha_vencimiento_itv_inicial: v.fechaVencimientoItvInicial || null,
         renting: v.renting,
         precio: v.precio,
         kms_iniciales: v.kmsIniciales,
@@ -414,12 +420,14 @@ function buildBlockPayload(tipoId: TipoElemInventarioId, form: ElemInventarioFor
         marca: nullIfBlank(m.marca),
         modelo: nullIfBlank(m.modelo),
         fecha_compra: m.fechaCompra || null,
+        tipo_funcionamiento_id: m.tipoFuncionamientoId,
+        kms_iniciales: m.kmsIniciales,
+        horas_iniciales: m.horasIniciales,
         cod_inversion: nullIfBlank(m.codInversion),
         precio: m.precio,
         responsable_id: m.responsableId,
         en_vehiculo: m.vehiculoId !== null,
         vehiculo_id: m.vehiculoId,
-        periodicidad_id: m.periodicidadId,
         critico: m.critico,
       },
     };

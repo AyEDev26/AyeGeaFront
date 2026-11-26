@@ -13,7 +13,6 @@ import { useUbicacionesStore } from '@/stores/ubicaciones';
 import { useDepartamentosStore } from '@/stores/departamentos';
 import { useProveedoresStore } from '@/stores/proveedores';
 import { useAuxiliaresInventarioStore } from '@/stores/auxiliaresInventario';
-import { usePeriodicidadesStore } from '@/stores/periodicidades';
 import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import {
@@ -71,7 +70,6 @@ export function useInventarioPdf() {
   const departamentosStore = useDepartamentosStore();
   const proveedoresStore = useProveedoresStore();
   const auxiliaresStore = useAuxiliaresInventarioStore();
-  const periodicidadesStore = usePeriodicidadesStore();
   const usersStore = useUsersStore();
 
   const loading = ref(false);
@@ -107,11 +105,9 @@ export function useInventarioPdf() {
       departamentos,
       proveedores,
       estados,
-      estadosRevision,
       responsables,
       tiposFuncionamiento,
       vehiculos,
-      periodicidades,
     ] = await Promise.all([
       safe(async () =>
         toMap(
@@ -165,22 +161,13 @@ export function useInventarioPdf() {
       needsBlock
         ? safe(async () =>
             toMap(
-              await auxiliaresStore.fetchEstadosRevision(),
-              (i) => i.id,
-              (i) => i.descripcion,
-            ),
-          )
-        : new Map<number, string>(),
-      needsBlock
-        ? safe(async () =>
-            toMap(
               await usersStore.fetchUsersSelector(),
               (i) => i.id,
               (i) => i.name,
             ),
           )
         : new Map<number, string>(),
-      tipoId === 1
+      needsBlock
         ? safe(async () =>
             toMap(
               await auxiliaresStore.fetchTiposFuncionamiento(),
@@ -199,15 +186,6 @@ export function useInventarioPdf() {
             ),
           )
         : new Map<number, string>(),
-      tipoId === 2
-        ? safe(async () =>
-            toMap(
-              await periodicidadesStore.fetchAllPeriodicidades(),
-              (i) => i.id,
-              (i) => i.descripcion,
-            ),
-          )
-        : new Map<number, string>(),
     ]);
     return {
       categorias,
@@ -217,11 +195,9 @@ export function useInventarioPdf() {
       departamentos,
       proveedores,
       estados,
-      estadosRevision,
       responsables,
       tiposFuncionamiento,
       vehiculos,
-      periodicidades,
     };
   }
 
@@ -278,9 +254,9 @@ export function useInventarioPdf() {
           field('marca', formatText(v.marca)),
           field('modelo', formatText(v.modelo)),
           field('fechaCompra', formatDate(v.fechaCompra)),
-          field('ultimaRevision', formatDate(v.ultimaRevision)),
-          field('proximaRevision', formatDate(v.proximaRevision)),
-          field('estadoRevision', formatSelect(l.estadosRevision, v.estadoRevisionId)),
+          field('fechaPrimeraMatriculacion', formatDate(v.fechaPrimeraMatriculacion)),
+          field('fechaUltimaItvInicial', formatDate(v.fechaUltimaItvInicial)),
+          field('fechaVencimientoItvInicial', formatDate(v.fechaVencimientoItvInicial)),
           field('tipoFuncionamiento', formatSelect(l.tiposFuncionamiento, v.tipoFuncionamientoId)),
           field('responsable', formatSelect(l.responsables, v.responsableId)),
           field('precio', formatPrice(v.precio)),
@@ -303,10 +279,11 @@ export function useInventarioPdf() {
           field('modelo', formatText(m.modelo)),
           field('codInversion', formatText(m.codInversion)),
           field('fechaCompra', formatDate(m.fechaCompra)),
-          field('ultimaRevision', formatDate(m.ultimaRevision)),
-          field('proximaRevision', formatDate(m.proximaRevision)),
-          field('estadoRevision', formatSelect(l.estadosRevision, m.estadoRevisionId)),
-          field('periodicidad', formatSelect(l.periodicidades, m.periodicidadId)),
+          field('tipoFuncionamiento', formatSelect(l.tiposFuncionamiento, m.tipoFuncionamientoId)),
+          field('kmsIniciales', formatNumber(m.kmsIniciales)),
+          field('horasIniciales', formatNumber(m.horasIniciales)),
+          field('kmsActuales', formatNumber(m.kmsActuales)),
+          field('horasActuales', formatNumber(m.horasActuales)),
           field('responsable', formatSelect(l.responsables, m.responsableId)),
           field('vehiculo', formatSelect(l.vehiculos, m.vehiculoId)),
           field('precio', formatPrice(m.precio)),

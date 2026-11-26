@@ -19,16 +19,13 @@ export function buildDuplicateForm(
   if (tipoId === 1 && copy.vehiculo) {
     copy.vehiculo.matricula = null;
     // Campos de solo lectura: los calcula el backend para el nuevo elemento.
-    copy.vehiculo.ultimaRevision = null;
-    copy.vehiculo.proximaRevision = null;
-    copy.vehiculo.estadoRevisionId = null;
     copy.vehiculo.kmsActuales = null;
     copy.vehiculo.horasActuales = null;
   }
   if (tipoId === 2 && copy.maquinaria) {
-    copy.maquinaria.ultimaRevision = null;
-    copy.maquinaria.proximaRevision = null;
-    copy.maquinaria.estadoRevisionId = null;
+    // Campos de solo lectura: los calcula el backend para el nuevo elemento.
+    copy.maquinaria.kmsActuales = null;
+    copy.maquinaria.horasActuales = null;
   }
   return copy;
 }
