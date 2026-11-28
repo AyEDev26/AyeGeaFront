@@ -60,6 +60,7 @@ export interface ElemsInventarioFilters {
   proveedorId?: number | null;
   matricula?: string; // solo tipo 1
   criticoFiltro?: 0 | 1 | null; // solo tipos 1 y 2; 1 = críticos, 0 = no críticos
+  vehiculoId?: number | null; // solo tipo 2 (maquinaria): la asociada a ese vehículo
 }
 
 // Estado del formulario (camelCase); se mapea a snake_case al enviar.
@@ -517,6 +518,7 @@ function buildFilterParams(tipoId: TipoElemInventarioId, f: ElemsInventarioFilte
   if (tipoId !== 3 && f.criticoFiltro !== undefined && f.criticoFiltro !== null) {
     params.critico = f.criticoFiltro;
   }
+  if (tipoId === 2 && f.vehiculoId) params.vehiculo_id = f.vehiculoId;
   return params;
 }
 
@@ -599,6 +601,21 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     invalidateTipo(tipoId);
   }
 
+  // Desasocia una maquinaria de su vehículo. La API no ofrece operación parcial: se carga el
+  // detalle y se reenvía el formulario completo con vehiculoId = null (buildPayload deriva
+  // en_vehiculo = false). updateElem invalida la caché del tipo 2.
+  async function desasociarMaquinaria(id: number): Promise<void> {
+    const detail = await fetchElem(id);
+    if (!detail.form.maquinaria) {
+      throw new Error(`El elemento ${id} no es una maquinaria`);
+    }
+    const form: ElemInventarioForm = {
+      ...detail.form,
+      maquinaria: { ...detail.form.maquinaria, vehiculoId: null },
+    };
+    await updateElem(id, 2, form);
+  }
+
   async function deleteElem(id: number, tipoId: TipoElemInventarioId) {
     await api.delete(`/elems-inventario/${id}`);
     invalidateTipo(tipoId);
@@ -679,6 +696,29 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     return [...byId.values()];
   }
 
+  // Maquinaria (tipo 2) asociada a un vehículo, paginada en servidor, sin tocar byTipo.
+  // Requiere que el backend admita el filtro vehiculo_id en GET /elems-inventario.
+  async function fetchMaquinariaDeVehiculo(
+    vehiculoId: number,
+    page = 1,
+    perPage = 15,
+  ): Promise<{ rows: ElemInventario[]; total: number }> {
+    const response = await api.get<{
+      data: { items: ElemInventarioResource[]; meta: RawPaginationMeta };
+    }>('/elems-inventario', {
+      params: {
+        tipo_elemento_inventario_id: 2,
+        page,
+        per_page: perPage,
+        ...buildFilterParams(2, { vehiculoId }),
+      },
+    });
+    return {
+      rows: response.data.data.items.map(mapElem),
+      total: mapMeta(response.data.data.meta).total,
+    };
+  }
+
   // Búsqueda ligera por nombre en los 3 tipos (máx. 20 por tipo), sin tocar byTipo.
   // Sirve a selectores remotos (p. ej. dispositivo de «hombre caído» de una ruta).
   async function searchElemsByNombre(
@@ -734,10 +774,12 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     fetchElem,
     createElem,
     updateElem,
+    desasociarMaquinaria,
     deleteElem,
     uploadImagen,
     fetchAllVehiculos,
     fetchAllElems,
+    fetchMaquinariaDeVehiculo,
     findElemByReferencia,
     searchElemsByNombre,
   };

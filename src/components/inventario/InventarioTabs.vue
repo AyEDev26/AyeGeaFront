@@ -77,6 +77,12 @@
             :tipo-funcionamiento-id="tipoFuncionamientoId"
             @changed="refreshKey++"
           />
+          <InventarioEquipos
+            v-else-if="carpeta.kind === 'equipos'"
+            :id="id"
+            :refresh-key="refreshKey"
+            @changed="refreshKey++"
+          />
           <SkeletonTablePlaceholder v-else :columns="carpeta.columns ?? []" />
         </q-tab-panel>
       </q-tab-panels>
@@ -110,6 +116,7 @@ import InventarioProgramaciones from '@/components/inventario/InventarioPrograma
 import InventarioIntervenciones from '@/components/inventario/InventarioIntervenciones.vue';
 import IntervencionFormDialog from '@/components/inventario/IntervencionFormDialog.vue';
 import InventarioRutas from '@/components/inventario/InventarioRutas.vue';
+import InventarioEquipos from '@/components/inventario/InventarioEquipos.vue';
 
 type CarpetaKey =
   | 'informacion'
@@ -125,7 +132,14 @@ type CarpetaKey =
   | 'plantillas';
 
 type CarpetaKind =
-  'form' | 'table' | 'costes' | 'documentos' | 'programaciones' | 'intervenciones' | 'rutas';
+  | 'form'
+  | 'table'
+  | 'costes'
+  | 'documentos'
+  | 'programaciones'
+  | 'intervenciones'
+  | 'rutas'
+  | 'equipos';
 
 interface CarpetaConfig {
   key: CarpetaKey;
@@ -241,6 +255,13 @@ const RUTAS: CarpetaConfig = {
   kind: 'rutas',
   icon: 'route',
 };
+// Vehículos: maquinaria asociada (SPEC 60).
+const EQUIPOS_VEHICULO: CarpetaConfig = {
+  key: 'equipos',
+  kind: 'equipos',
+  icon: 'construction',
+};
+// Maquinaria: sigue como placeholder (su semántica no está definida).
 const EQUIPOS: CarpetaConfig = {
   key: 'equipos',
   kind: 'table',
@@ -270,10 +291,19 @@ const VEHICULOS: CarpetaConfig[] = [
   DOCUMENTOS,
   POLIZAS,
   RUTAS,
-  EQUIPOS,
+  EQUIPOS_VEHICULO,
 ];
 
-const MAQUINARIA: CarpetaConfig[] = VEHICULOS.filter((c) => c.key !== 'rutas');
+const MAQUINARIA: CarpetaConfig[] = [
+  INFORMACION,
+  ALERTAS,
+  PROGRAMACIONES,
+  INTERVENCIONES,
+  COSTES,
+  DOCUMENTOS,
+  POLIZAS,
+  EQUIPOS,
+];
 
 const CARPETAS: Record<TipoElemInventarioId, CarpetaConfig[]> = {
   1: VEHICULOS,

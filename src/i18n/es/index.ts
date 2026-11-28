@@ -967,6 +967,25 @@ export default {
     retry: 'Reintentar',
     manageLink: 'Gestionar documentos',
   },
+  inventarioEquipos: {
+    empty: 'Este vehículo no tiene maquinaria asociada',
+    fetchError: 'No se pudo cargar la maquinaria asociada al vehículo.',
+    retry: 'Reintentar',
+    columns: {
+      referencia: 'Referencia',
+      nombre: 'Nombre',
+      marcaModelo: 'Marca / modelo',
+      estado: 'Estado',
+      actions: 'Acciones',
+    },
+    desasociarTooltip: 'Desasociar',
+    desasociarDialogTitle: 'Desasociar maquinaria',
+    desasociarDialogMessage:
+      '¿Seguro que quieres desasociar «{maquinaria}» del vehículo «{vehiculo}»? La maquinaria seguirá existiendo, pero dejará de estar asociada a este vehículo.',
+    desasociarConfirm: 'Desasociar',
+    desasociarSuccess: 'Maquinaria desasociada del vehículo.',
+    desasociarError: 'No se pudo desasociar la maquinaria.',
+  },
   inventarioRutas: {
     noAccess: 'Sin acceso a las rutas',
     empty: 'Este vehículo no tiene rutas',

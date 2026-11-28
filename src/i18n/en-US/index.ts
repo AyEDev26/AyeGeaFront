@@ -966,6 +966,25 @@ export default {
     retry: 'Retry',
     manageLink: 'Manage documents',
   },
+  inventarioEquipos: {
+    empty: 'This vehicle has no associated machinery',
+    fetchError: 'The machinery associated with the vehicle could not be loaded.',
+    retry: 'Retry',
+    columns: {
+      referencia: 'Reference',
+      nombre: 'Name',
+      marcaModelo: 'Brand / model',
+      estado: 'Status',
+      actions: 'Actions',
+    },
+    desasociarTooltip: 'Disassociate',
+    desasociarDialogTitle: 'Disassociate machinery',
+    desasociarDialogMessage:
+      'Are you sure you want to disassociate "{maquinaria}" from vehicle "{vehiculo}"? The machinery will still exist, but it will no longer be associated with this vehicle.',
+    desasociarConfirm: 'Disassociate',
+    desasociarSuccess: 'Machinery disassociated from the vehicle.',
+    desasociarError: 'The machinery could not be disassociated.',
+  },
   inventarioRutas: {
     noAccess: 'No access to routes',
     empty: 'This vehicle has no routes',
