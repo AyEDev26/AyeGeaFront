@@ -51,6 +51,11 @@
             :id="id"
             :refresh-key="refreshKey"
           />
+          <InventarioCostes
+            v-else-if="carpeta.kind === 'costes-elem'"
+            :id="id"
+            :refresh-key="refreshKey"
+          />
           <SkeletonCostesCard
             v-else-if="carpeta.kind === 'costes'"
             :labels="carpeta.labels ?? []"
@@ -110,6 +115,7 @@ import type { Programacion } from '@/stores/mantenimientoProgramaciones';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import SkeletonTablePlaceholder from '@/components/inventario/SkeletonTablePlaceholder.vue';
+import InventarioCostes from '@/components/inventario/InventarioCostes.vue';
 import SkeletonCostesCard from '@/components/inventario/SkeletonCostesCard.vue';
 import InventarioDocumentos from '@/components/inventario/InventarioDocumentos.vue';
 import InventarioProgramaciones from '@/components/inventario/InventarioProgramaciones.vue';
@@ -135,6 +141,7 @@ type CarpetaKind =
   | 'form'
   | 'table'
   | 'costes'
+  | 'costes-elem'
   | 'documentos'
   | 'programaciones'
   | 'intervenciones'
@@ -212,7 +219,7 @@ const TIPO_KEYS = { 1: 'vehiculos', 2: 'maquinaria', 3: 'epis' } as const;
 const tipoKey = computed(() => TIPO_KEYS[props.tipoId]);
 
 const col = (...keys: string[]) => keys.map((k) => `inventario.carpetas.columns.${k}`);
-const costesLabels = ['compra', 'mantenimiento', 'seguros', 'total'].map(
+const costesLabels = ['compra', 'mantenimiento', 'total'].map(
   (k) => `inventario.carpetas.costesLabels.${k}`,
 );
 
@@ -239,6 +246,8 @@ const COSTES: CarpetaConfig = {
   icon: 'euro',
   labels: costesLabels,
 };
+// Vehículos y maquinaria: costes reales de la API (los EPIs conservan el placeholder COSTES).
+const COSTES_ELEM: CarpetaConfig = { key: 'costes', kind: 'costes-elem', icon: 'euro' };
 const DOCUMENTOS: CarpetaConfig = {
   key: 'documentos',
   kind: 'documentos',
@@ -287,7 +296,7 @@ const VEHICULOS: CarpetaConfig[] = [
   ALERTAS,
   PROGRAMACIONES,
   INTERVENCIONES,
-  COSTES,
+  COSTES_ELEM,
   DOCUMENTOS,
   POLIZAS,
   RUTAS,
@@ -299,7 +308,7 @@ const MAQUINARIA: CarpetaConfig[] = [
   ALERTAS,
   PROGRAMACIONES,
   INTERVENCIONES,
-  COSTES,
+  COSTES_ELEM,
   DOCUMENTOS,
   POLIZAS,
   EQUIPOS,

@@ -1237,6 +1237,11 @@ export default {
       saveError: 'No se pudo guardar la intervención.',
     },
   },
+  inventarioCostes: {
+    fetchError: 'No se pudieron cargar los costes.',
+    retry: 'Reintentar',
+    noData: 'Sin datos',
+  },
   inventarioDocumentos: {
     sections: {
       elemento: 'Elemento',
@@ -1505,7 +1510,6 @@ export default {
       costesLabels: {
         compra: 'Coste de compra',
         mantenimiento: 'Coste de mantenimiento',
-        seguros: 'Seguros e impuestos',
         total: 'Coste total',
       },
     },

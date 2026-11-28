@@ -146,7 +146,15 @@ export interface ElemInventarioDetail {
   planMantenimiento: NamedRef | null;
   planMantenimientoEfectivo: PlanMantenimientoEfectivo | null;
   itvPlan: NamedRef | null;
+  // Costes calculados (solo lectura); null en EPIs o si la API no los devuelve.
+  costes: ElemInventarioCostes | null;
   form: ElemInventarioForm;
+}
+
+export interface ElemInventarioCostes {
+  precioCompra: number | null;
+  intervenciones: number;
+  total: number;
 }
 
 // Opción del select de vehículo en el formulario de maquinaria.
@@ -220,6 +228,12 @@ interface ElemInventarioDetailResource extends ElemInventarioResource {
     origen?: string | null;
   } | null;
   itv_plan?: NamedRef | null;
+  // Calculado por la API; solo en la ficha de vehículos y maquinaria (decimales como string).
+  costes?: {
+    precio_compra?: string | number | null;
+    intervenciones?: string | number | null;
+    total?: string | number | null;
+  } | null;
   vehiculo?: {
     matricula?: string | null;
     marca?: string | null;
@@ -418,7 +432,17 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
     planMantenimiento: mapNamed(resource.plan_mantenimiento),
     planMantenimientoEfectivo: mapPlanEfectivo(resource.plan_mantenimiento_efectivo),
     itvPlan: mapNamed(resource.itv_plan),
+    costes: mapCostes(resource.costes),
     form,
+  };
+}
+
+function mapCostes(raw: ElemInventarioDetailResource['costes']): ElemInventarioCostes | null {
+  if (!raw) return null;
+  return {
+    precioCompra: toNumber(raw.precio_compra),
+    intervenciones: toNumber(raw.intervenciones) ?? 0,
+    total: toNumber(raw.total) ?? 0,
   };
 }
 
