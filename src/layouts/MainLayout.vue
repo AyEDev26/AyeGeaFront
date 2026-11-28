@@ -138,6 +138,19 @@
         </q-item>
 
         <q-item
+          v-if="auth.hasPermission('mantenimiento_revisiones.ver')"
+          clickable
+          to="/programaciones"
+          class="drawer-item"
+          active-class="drawer-item--active"
+        >
+          <q-item-section avatar>
+            <q-icon name="event_repeat" />
+          </q-item-section>
+          <q-item-section>{{ t('layout.nav.programaciones') }}</q-item-section>
+        </q-item>
+
+        <q-item
           v-if="hasAdminHubAccess"
           clickable
           to="/admin/administracion"

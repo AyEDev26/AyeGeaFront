@@ -30,9 +30,16 @@ interface IdCodigoNombre {
   nombre: string;
 }
 
+export interface ProgramacionElemInventario {
+  id: number;
+  nombre: string;
+  tipoElementoInventarioId: number;
+}
+
 export interface Programacion {
   id: number;
   elemInventarioId: number;
+  elemInventario: ProgramacionElemInventario | null;
   origen: ProgramacionOrigen;
   reglaId: number | null;
   itvPlanId: number | null;
@@ -67,7 +74,8 @@ export interface ProgramacionForm {
 }
 
 export interface ProgramacionesFilters {
-  elemInventarioId: number;
+  elemInventarioId?: number;
+  delegacionId?: number;
   estadoIds?: number[];
   origen?: ProgramacionOrigen;
   activa?: boolean; // por defecto true (igual que el backend)
@@ -79,6 +87,11 @@ export interface ProgramacionesFilters {
 interface ProgramacionResource {
   id: number;
   elem_inventario_id: number;
+  elem_inventario?: {
+    id: number;
+    nombre: string;
+    tipo_elemento_inventario_id: number;
+  } | null;
   origen: ProgramacionOrigen;
   regla_id?: number | null;
   itv_plan_id?: number | null;
@@ -120,6 +133,13 @@ function mapProgramacion(r: ProgramacionResource): Programacion {
   return {
     id: r.id,
     elemInventarioId: r.elem_inventario_id,
+    elemInventario: r.elem_inventario
+      ? {
+          id: r.elem_inventario.id,
+          nombre: r.elem_inventario.nombre,
+          tipoElementoInventarioId: r.elem_inventario.tipo_elemento_inventario_id,
+        }
+      : null,
     origen: r.origen,
     reglaId: r.regla_id ?? null,
     itvPlanId: r.itv_plan_id ?? null,
@@ -181,6 +201,19 @@ export function programacionToForm(p: Programacion): ProgramacionForm {
   };
 }
 
+// Solo envía elem_inventario_id / delegacion_id si vienen informados.
+function buildListParams(filters: ProgramacionesFilters) {
+  return {
+    ...(filters.elemInventarioId != null ? { elem_inventario_id: filters.elemInventarioId } : {}),
+    ...(filters.delegacionId != null ? { delegacion_id: filters.delegacionId } : {}),
+    ...(filters.estadoIds?.length ? { estado_id: filters.estadoIds } : {}),
+    ...(filters.origen ? { origen: filters.origen } : {}),
+    ...(filters.activa != null ? { activa: filters.activa } : {}),
+    ...(filters.page ? { page: filters.page } : {}),
+    ...(filters.perPage ? { per_page: Math.min(filters.perPage, 100) } : {}),
+  };
+}
+
 export const useMantenimientoProgramacionesStore = defineStore(
   'mantenimientoProgramaciones',
   () => {
@@ -194,20 +227,26 @@ export const useMantenimientoProgramacionesStore = defineStore(
         const response = await api.get<{
           data: { items: ProgramacionResource[]; meta: RawPaginationMeta };
         }>('/mantenimiento-programaciones', {
-          params: {
-            elem_inventario_id: filters.elemInventarioId,
-            ...(filters.estadoIds?.length ? { estado_id: filters.estadoIds } : {}),
-            ...(filters.origen ? { origen: filters.origen } : {}),
-            ...(filters.activa != null ? { activa: filters.activa } : {}),
-            ...(filters.page ? { page: filters.page } : {}),
-            ...(filters.perPage ? { per_page: Math.min(filters.perPage, 100) } : {}),
-          },
+          params: buildListParams(filters),
         });
         items.value = response.data.data.items.map(mapProgramacion);
         meta.value = mapMeta(response.data.data.meta);
       } finally {
         loading.value = false;
       }
+    }
+
+    // Listado sin estado: no toca `items` / `meta` (dashboard global, SPEC 66).
+    async function listProgramaciones(
+      filters: ProgramacionesFilters,
+    ): Promise<{ items: Programacion[]; meta: PaginationMeta }> {
+      const response = await api.get<{
+        data: { items: ProgramacionResource[]; meta: RawPaginationMeta };
+      }>('/mantenimiento-programaciones', { params: buildListParams(filters) });
+      return {
+        items: response.data.data.items.map(mapProgramacion),
+        meta: mapMeta(response.data.data.meta),
+      };
     }
 
     // Listado ligero sin tocar `items` (p. ej. selector del diálogo de intervención).
@@ -242,6 +281,7 @@ export const useMantenimientoProgramacionesStore = defineStore(
       meta,
       loading,
       fetchProgramaciones,
+      listProgramaciones,
       fetchProgramacionesActivas,
       createProgramacion,
       updateProgramacion,
