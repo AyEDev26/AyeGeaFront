@@ -271,6 +271,20 @@
                   })
                 }}
               </q-item-section>
+              <q-item-section side>
+                <q-btn
+                  flat
+                  round
+                  dense
+                  size="sm"
+                  color="teal-10"
+                  icon="edit"
+                  :aria-label="t('inventarioRutas.consumo.editTooltip')"
+                  @click="openConsumoDialog(consumo)"
+                >
+                  <q-tooltip>{{ t('inventarioRutas.consumo.editTooltip') }}</q-tooltip>
+                </q-btn>
+              </q-item-section>
             </q-item>
           </q-list>
         </div>
@@ -289,6 +303,13 @@
         />
       </q-card-actions>
     </GlassCard>
+
+    <ConsumoFormDialog
+      v-model="consumoDialogVisible"
+      :consumo="consumoSeleccionado"
+      :tipo-funcionamiento-id="tipoFuncionamientoId"
+      @saved="onConsumoSaved"
+    />
   </q-dialog>
 </template>
 
@@ -305,6 +326,7 @@ import { useUsersStore, type UserSelectorOption } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { fromDateTimeInput, nowLocalDateTime, toDateTimeInput } from '@/utils/date';
 import GlassCard from '@/components/common/GlassCard.vue';
+import ConsumoFormDialog from '@/components/inventario/ConsumoFormDialog.vue';
 
 const props = defineProps<{
   elemInventarioId: number;
@@ -365,6 +387,11 @@ const bannerMessage = ref<string | null>(null);
 // Repostajes (solo lectura), cargados del detalle al editar.
 const consumos = ref<RutaConsumo[]>([]);
 const litrosTotal = ref<string | null>(null);
+
+// Edición de un repostaje (diálogo propio). `consumosChanged` → al cerrar se avisa con `saved`.
+const consumoDialogVisible = ref(false);
+const consumoSeleccionado = ref<RutaConsumo | null>(null);
+const consumosChanged = ref(false);
 
 // Selector de conductor (GET /users/selector, filtrado en cliente).
 const allConductores = ref<UserSelectorOption[]>([]);
@@ -461,6 +488,9 @@ function resetForm() {
   observaciones.value = ruta?.observaciones ?? '';
   consumos.value = [];
   litrosTotal.value = null;
+  consumoDialogVisible.value = false;
+  consumoSeleccionado.value = null;
+  consumosChanged.value = false;
   serverErrors.value = {};
   bannerMessage.value = null;
   const dispositivo = ruta?.dispositivoHombreCaido;
@@ -616,8 +646,24 @@ function applyServerErrors(error: unknown): boolean {
   return true;
 }
 
+function openConsumoDialog(consumo: RutaConsumo) {
+  consumoSeleccionado.value = consumo;
+  consumoDialogVisible.value = true;
+}
+
+// Tras guardar un repostaje se refresca la lista y el total sin cerrar el diálogo de la ruta.
+async function onConsumoSaved() {
+  consumosChanged.value = true;
+  if (props.ruta) await loadDetalle(openSeq, props.ruta.id);
+}
+
 function onHide() {
   saving.value = false;
+  // La columna «Litros» del listado depende de `litros_total`: recargar si hubo cambios.
+  if (consumosChanged.value) {
+    consumosChanged.value = false;
+    emit('saved');
+  }
 }
 
 async function onSubmit() {
@@ -651,6 +697,7 @@ async function onSubmit() {
       await rutasStore.createRuta(props.elemInventarioId, form);
       $q.notify({ type: 'positive', color: 'teal-9', message: t('inventarioRutas.form.created') });
     }
+    consumosChanged.value = false;
     visible.value = false;
     emit('saved');
   } catch (error) {

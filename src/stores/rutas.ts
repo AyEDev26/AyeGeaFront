@@ -61,6 +61,12 @@ export interface RutaTerminarForm {
   kmsHorasFinal: number | null;
 }
 
+export interface ConsumoForm {
+  fecha: string; // 'YYYY-MM-DD HH:mm:ss'
+  kms: number | null; // lectura al repostar (km u horas según el vehículo; campo de la API: kms)
+  litros: number | null;
+}
+
 export type RutasOrden = 'fecha_inicio' | 'fecha_final' | 'kms_horas_inicio' | 'kms_horas_final';
 
 export interface RutasFilters {
@@ -193,6 +199,15 @@ export function rutaToForm(ruta: Ruta): RutaForm {
   };
 }
 
+// Convierte un repostaje cargado en el formulario de edición.
+export function consumoToForm(consumo: RutaConsumo): ConsumoForm {
+  return {
+    fecha: consumo.fecha,
+    kms: consumo.kms,
+    litros: toNumberOrNull(consumo.litros),
+  };
+}
+
 export const useRutasStore = defineStore('rutas', () => {
   const items = ref<Ruta[]>([]);
   const meta = ref<PaginationMeta>({ currentPage: 1, lastPage: 1, perPage: 15, total: 0 });
@@ -261,6 +276,15 @@ export const useRutasStore = defineStore('rutas', () => {
     });
   }
 
+  // Sin `ruta_id`: la API no lo admite al actualizar un repostaje.
+  async function updateConsumo(id: number, form: ConsumoForm) {
+    await api.put(`/consumos/${id}`, {
+      fecha: form.fecha,
+      kms: form.kms,
+      litros: form.litros,
+    });
+  }
+
   async function deleteRuta(id: number) {
     await api.delete(`/rutas/${id}`);
   }
@@ -275,6 +299,7 @@ export const useRutasStore = defineStore('rutas', () => {
     createRuta,
     updateRuta,
     terminarRuta,
+    updateConsumo,
     deleteRuta,
   };
 });
