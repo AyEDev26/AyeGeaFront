@@ -15,7 +15,8 @@
             {{
               t('inventarioRutas.terminar.context', {
                 fecha: formatDateTime(ruta.fechaInicio),
-                kms: formatNumber(ruta.kmsInicio),
+                kms: formatNumber(ruta.kmsHorasInicio),
+                unidad,
               })
             }}
           </span>
@@ -44,18 +45,25 @@
           />
 
           <q-input
-            v-model.number="kmsFinal"
+            v-model.number="kmsHorasFinal"
             outlined
             dense
             type="number"
             min="0"
             class="elegant-input"
-            :label="t('inventarioRutas.terminar.kmsFinalLabel')"
-            :rules="kmsFinalRules"
-            :error="!!serverErrors.kmsFinal"
-            :error-message="serverErrors.kmsFinal"
+            :label="
+              t(
+                esHoras
+                  ? 'inventarioRutas.terminar.horasFinalLabel'
+                  : 'inventarioRutas.terminar.kmsFinalLabel',
+              )
+            "
+            :suffix="unidad"
+            :rules="kmsHorasFinalRules"
+            :error="!!serverErrors.kmsHorasFinal"
+            :error-message="serverErrors.kmsHorasFinal"
             lazy-rules
-            @update:model-value="clearServerError('kmsFinal')"
+            @update:model-value="clearServerError('kmsHorasFinal')"
           />
         </q-form>
       </q-card-section>
@@ -87,6 +95,7 @@ import { ref, watch } from 'vue';
 import { AxiosError } from 'axios';
 import { useQuasar, type QForm } from 'quasar';
 import { useI18n } from 'vue-i18n';
+import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useRutasStore, type Ruta } from '@/stores/rutas';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { fromDateTimeInput, nowLocalDateTime } from '@/utils/date';
@@ -95,6 +104,8 @@ import GlassCard from '@/components/common/GlassCard.vue';
 const props = defineProps<{
   // Ruta en curso, recién cargada del servidor por quien abre el diálogo.
   ruta: Ruta | null;
+  /** Tipo de funcionamiento del vehículo (1 km, 2 horas); null o ausente → km. */
+  tipoFuncionamientoId?: number | null | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -106,12 +117,13 @@ const visible = defineModel<boolean>({ required: true });
 const $q = useQuasar();
 const { t, locale } = useI18n();
 const rutasStore = useRutasStore();
+const { esHoras, unidad } = useUnidadRuta(() => props.tipoFuncionamientoId);
 
-const FIELD_KEYS = new Set(['fechaFinal', 'kmsFinal']);
+const FIELD_KEYS = new Set(['fechaFinal', 'kmsHorasFinal']);
 
 const formRef = ref<QForm | null>(null);
 const fechaFinal = ref<string | null>(null);
-const kmsFinal = ref<number | string | null>(null);
+const kmsHorasFinal = ref<number | string | null>(null);
 const saving = ref(false);
 const serverErrors = ref<Record<string, string>>({});
 const bannerMessage = ref<string | null>(null);
@@ -119,15 +131,25 @@ const bannerMessage = ref<string | null>(null);
 const fechaFinalRules = [
   (val: string | null) => !!val || t('inventarioRutas.terminar.fechaFinalRequired'),
 ];
-const kmsFinalRules = [
+const kmsHorasFinalRules = [
   (val: number | string | null) =>
-    (val !== null && val !== '') || t('inventarioRutas.terminar.kmsFinalRequired'),
+    (val !== null && val !== '') ||
+    t(
+      esHoras.value
+        ? 'inventarioRutas.terminar.horasFinalRequired'
+        : 'inventarioRutas.terminar.kmsFinalRequired',
+    ),
   (val: number | string | null) =>
     val === null ||
     val === '' ||
     !props.ruta ||
-    Number(val) >= props.ruta.kmsInicio ||
-    t('inventarioRutas.terminar.kmsFinalLower', { kms: props.ruta.kmsInicio }),
+    Number(val) >= props.ruta.kmsHorasInicio ||
+    t(
+      esHoras.value
+        ? 'inventarioRutas.terminar.horasFinalLower'
+        : 'inventarioRutas.terminar.kmsFinalLower',
+      { kms: props.ruta.kmsHorasInicio },
+    ),
 ];
 
 function formatDateTime(value: string): string {
@@ -144,7 +166,7 @@ function formatNumber(value: number): string {
 watch(visible, (isVisible) => {
   if (!isVisible) return;
   fechaFinal.value = nowLocalDateTime();
-  kmsFinal.value = null;
+  kmsHorasFinal.value = null;
   serverErrors.value = {};
   bannerMessage.value = null;
   formRef.value?.resetValidation();
@@ -199,7 +221,7 @@ async function onSubmit() {
   try {
     await rutasStore.terminarRuta(props.ruta, {
       fechaFinal: fromDateTimeInput(fechaFinal.value ?? ''),
-      kmsFinal: Number(kmsFinal.value),
+      kmsHorasFinal: Number(kmsHorasFinal.value),
     });
     $q.notify({
       type: 'positive',

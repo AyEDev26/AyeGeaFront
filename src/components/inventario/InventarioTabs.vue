@@ -71,7 +71,12 @@
             :refresh-key="intervencionesRefreshKey"
             @changed="onIntervencionesChanged"
           />
-          <InventarioRutas v-else-if="carpeta.kind === 'rutas'" :id="id" @changed="refreshKey++" />
+          <InventarioRutas
+            v-else-if="carpeta.kind === 'rutas'"
+            :id="id"
+            :tipo-funcionamiento-id="tipoFuncionamientoId"
+            @changed="refreshKey++"
+          />
           <SkeletonTablePlaceholder v-else :columns="carpeta.columns ?? []" />
         </q-tab-panel>
       </q-tab-panels>
@@ -91,10 +96,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { TipoElemInventarioId } from '@/stores/elemsInventario';
+import { useElemsInventarioStore, type TipoElemInventarioId } from '@/stores/elemsInventario';
 import type { Programacion } from '@/stores/mantenimientoProgramaciones';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
@@ -168,6 +173,27 @@ function onRegistrarSaved() {
   programacionesRefreshKey.value++;
   intervencionesRefreshKey.value++;
 }
+
+// Tipo de funcionamiento del vehículo (1 km, 2 horas; null → km) para las lecturas de «Rutas».
+// Se carga aquí (no en «Información») para que la carpeta funcione aunque no se visite antes.
+const elemsStore = useElemsInventarioStore();
+const tipoFuncionamientoId = ref<number | null>(null);
+
+async function loadTipoFuncionamiento() {
+  if (props.tipoId !== 1) return;
+  const requestedId = props.id;
+  try {
+    const detail = await elemsStore.fetchElem(requestedId);
+    if (requestedId === props.id) {
+      tipoFuncionamientoId.value = detail.form.vehiculo?.tipoFuncionamientoId ?? null;
+    }
+  } catch {
+    // Sin el dato se asume km; «Información» ya notifica los errores de carga del elemento.
+  }
+}
+
+onMounted(() => void loadTipoFuncionamiento());
+watch(refreshKey, () => void loadTipoFuncionamiento());
 
 const TIPO_KEYS = { 1: 'vehiculos', 2: 'maquinaria', 3: 'epis' } as const;
 const tipoKey = computed(() => TIPO_KEYS[props.tipoId]);

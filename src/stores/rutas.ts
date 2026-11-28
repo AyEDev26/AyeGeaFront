@@ -24,9 +24,10 @@ export interface Ruta {
   fechaFinal: string | null;
   lugarInicio: string | null; // máx. 100
   lugarFinal: string | null; // máx. 100
-  kmsInicio: number;
-  kmsFinal: number | null;
-  kmsRecorridos: number | null; // calculado (solo lectura)
+  tipoFuncionamientoId: number | null; // elem_inventario.tipo_funcionamiento_id (1 km, 2 horas; null → km)
+  kmsHorasInicio: number;
+  kmsHorasFinal: number | null;
+  kmsHorasRecorridos: number | null; // calculado (solo lectura)
   terminada: boolean; // calculado (solo lectura)
   litrosTotal: string | null; // calculado (solo lectura)
   consumos: RutaConsumo[]; // solo lectura
@@ -45,8 +46,8 @@ export interface RutaForm {
   fechaFinal: string | null;
   lugarInicio: string | null;
   lugarFinal: string | null;
-  kmsInicio: number | null;
-  kmsFinal: number | null;
+  kmsHorasInicio: number | null;
+  kmsHorasFinal: number | null;
   peaje: number | null;
   usoPrivado: boolean;
   limpieza: boolean;
@@ -57,10 +58,10 @@ export interface RutaForm {
 
 export interface RutaTerminarForm {
   fechaFinal: string;
-  kmsFinal: number | null;
+  kmsHorasFinal: number | null;
 }
 
-export type RutasOrden = 'fecha_inicio' | 'fecha_final' | 'kms_inicio' | 'kms_final';
+export type RutasOrden = 'fecha_inicio' | 'fecha_final' | 'kms_horas_inicio' | 'kms_horas_final';
 
 export interface RutasFilters {
   elemInventarioId: number;
@@ -83,9 +84,10 @@ interface RutaResource {
   fecha_final: string | null;
   lugar_inicio: string | null;
   lugar_final: string | null;
-  kms_inicio: number | string;
-  kms_final: number | string | null;
-  kms_recorridos?: number | string | null;
+  elem_inventario?: { id: number; nombre?: string; tipo_funcionamiento_id?: number | null } | null;
+  kms_horas_inicio: number | string;
+  kms_horas_final: number | string | null;
+  kms_horas_recorridos?: number | string | null;
   terminada?: boolean;
   litros_total?: string | number | null;
   consumos?: { id: number; fecha: string; kms: number | string; litros: string | number }[] | null;
@@ -119,9 +121,10 @@ function mapRuta(r: RutaResource): Ruta {
     fechaFinal: r.fecha_final ?? null,
     lugarInicio: r.lugar_inicio ?? null,
     lugarFinal: r.lugar_final ?? null,
-    kmsInicio: Number(r.kms_inicio),
-    kmsFinal: toNumberOrNull(r.kms_final),
-    kmsRecorridos: toNumberOrNull(r.kms_recorridos),
+    tipoFuncionamientoId: r.elem_inventario?.tipo_funcionamiento_id ?? null,
+    kmsHorasInicio: Number(r.kms_horas_inicio),
+    kmsHorasFinal: toNumberOrNull(r.kms_horas_final),
+    kmsHorasRecorridos: toNumberOrNull(r.kms_horas_recorridos),
     terminada: r.terminada ?? r.fecha_final != null,
     litrosTotal: r.litros_total != null ? String(r.litros_total) : null,
     consumos: (r.consumos ?? []).map((c) => ({
@@ -160,8 +163,8 @@ function toPayload(elemInventarioId: number, form: RutaForm) {
     fecha_final: form.fechaFinal || null,
     lugar_inicio: form.lugarInicio?.trim() || null,
     lugar_final: form.lugarFinal?.trim() || null,
-    kms_inicio: form.kmsInicio,
-    kms_final: form.kmsFinal,
+    kms_horas_inicio: form.kmsHorasInicio,
+    kms_horas_final: form.kmsHorasFinal,
     peaje: form.peaje,
     uso_privado: form.usoPrivado,
     limpieza: form.limpieza,
@@ -179,8 +182,8 @@ export function rutaToForm(ruta: Ruta): RutaForm {
     fechaFinal: ruta.fechaFinal,
     lugarInicio: ruta.lugarInicio,
     lugarFinal: ruta.lugarFinal,
-    kmsInicio: ruta.kmsInicio,
-    kmsFinal: ruta.kmsFinal,
+    kmsHorasInicio: ruta.kmsHorasInicio,
+    kmsHorasFinal: ruta.kmsHorasFinal,
     peaje: ruta.peaje,
     usoPrivado: ruta.usoPrivado,
     limpieza: ruta.limpieza,
@@ -249,12 +252,12 @@ export const useRutasStore = defineStore('rutas', () => {
     await api.put(`/rutas/${id}`, toPayload(elemInventarioId, form));
   }
 
-  // PUT con la ruta completa (mapeada desde el dato recién cargado) + kms_final y fecha_final.
+  // PUT con la ruta completa (mapeada desde el dato recién cargado) + kms_horas_final y fecha_final.
   async function terminarRuta(ruta: Ruta, form: RutaTerminarForm) {
     await updateRuta(ruta.id, ruta.elemInventarioId, {
       ...rutaToForm(ruta),
       fechaFinal: form.fechaFinal,
-      kmsFinal: form.kmsFinal,
+      kmsHorasFinal: form.kmsHorasFinal,
     });
   }
 

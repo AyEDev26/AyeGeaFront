@@ -158,12 +158,18 @@
       </template>
     </q-table>
 
-    <RutaTerminarDialog v-model="terminarVisible" :ruta="terminarRuta" @saved="onSaved" />
+    <RutaTerminarDialog
+      v-model="terminarVisible"
+      :ruta="terminarRuta"
+      :tipo-funcionamiento-id="props.tipoFuncionamientoId"
+      @saved="onSaved"
+    />
 
     <RutaFormDialog
       v-model="dialogVisible"
       :elem-inventario-id="props.id"
       :ruta="editingRuta"
+      :tipo-funcionamiento-id="props.tipoFuncionamientoId"
       @saved="onSaved"
     />
   </div>
@@ -174,6 +180,7 @@ import { computed, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useDelayedLoading } from '@/composables/useDelayedLoading';
+import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useAuthStore } from '@/stores/auth';
 import { useRutasStore, type Ruta, type RutasOrden } from '@/stores/rutas';
 import { getApiErrorMessage } from '@/utils/api-error';
@@ -186,6 +193,8 @@ type EstadoFilter = 'all' | 'enCurso' | 'terminadas';
 
 const props = defineProps<{
   id: number;
+  /** Tipo de funcionamiento del vehículo (1 km, 2 horas); null o ausente → km. */
+  tipoFuncionamientoId?: number | null | undefined;
 }>();
 
 // `changed` avisa de que una ruta se creó, cambió o eliminó: la ficha debe recargarse.
@@ -197,6 +206,7 @@ const $q = useQuasar();
 const { t, locale } = useI18n();
 const auth = useAuthStore();
 const rutasStore = useRutasStore();
+const { esHoras, unidad } = useUnidadRuta(() => props.tipoFuncionamientoId);
 
 const canView = computed(() => auth.hasPermission('mantenimiento_revisiones.ver'));
 const canCreate = computed(() => auth.hasPermission('mantenimiento_revisiones.crear'));
@@ -245,7 +255,12 @@ const loadingAttrs = useDelayedLoading(() => rutasStore.loading);
 // Una respuesta tardía se descarta si ya se lanzó otra petición o cambió el elemento.
 let requestSeq = 0;
 
-const SORTABLE: RutasOrden[] = ['fecha_inicio', 'fecha_final', 'kms_inicio', 'kms_final'];
+const SORTABLE: RutasOrden[] = [
+  'fecha_inicio',
+  'fecha_final',
+  'kms_horas_inicio',
+  'kms_horas_final',
+];
 
 function formatDateTime(value: string | null): string {
   if (!value) return EMPTY;
@@ -256,6 +271,11 @@ function formatDateTime(value: string | null): string {
 
 function formatNumber(value: number | null): string {
   return value == null ? EMPTY : new Intl.NumberFormat(locale.value).format(value);
+}
+
+// Lectura con sufijo de unidad («km» u «h»).
+function formatLectura(value: number | null): string {
+  return value == null ? EMPTY : `${formatNumber(value)} ${unidad.value}`;
 }
 
 function formatLitros(value: string | null): string {
@@ -293,23 +313,31 @@ const columns = computed<QTableColumn<Ruta>[]>(() => {
       align: 'left',
     },
     {
-      name: 'kms_inicio',
-      label: t('inventarioRutas.columns.kmsInicio'),
-      field: (row) => formatNumber(row.kmsInicio),
+      name: 'kms_horas_inicio',
+      label: t(
+        esHoras.value ? 'inventarioRutas.columns.horasInicio' : 'inventarioRutas.columns.kmsInicio',
+      ),
+      field: (row) => formatLectura(row.kmsHorasInicio),
       align: 'right',
       sortable: true,
     },
     {
-      name: 'kms_final',
-      label: t('inventarioRutas.columns.kmsFinal'),
-      field: (row) => formatNumber(row.kmsFinal),
+      name: 'kms_horas_final',
+      label: t(
+        esHoras.value ? 'inventarioRutas.columns.horasFinal' : 'inventarioRutas.columns.kmsFinal',
+      ),
+      field: (row) => formatLectura(row.kmsHorasFinal),
       align: 'right',
       sortable: true,
     },
     {
-      name: 'kmsRecorridos',
-      label: t('inventarioRutas.columns.kmsRecorridos'),
-      field: (row) => formatNumber(row.kmsRecorridos),
+      name: 'kmsHorasRecorridos',
+      label: t(
+        esHoras.value
+          ? 'inventarioRutas.columns.horasRecorridas'
+          : 'inventarioRutas.columns.kmsRecorridos',
+      ),
+      field: (row) => formatLectura(row.kmsHorasRecorridos),
       align: 'right',
     },
     {

@@ -106,35 +106,49 @@
           <div class="row q-col-gutter-sm">
             <div class="col-12 col-sm-6">
               <q-input
-                v-model.number="kmsInicio"
+                v-model.number="kmsHorasInicio"
                 outlined
                 dense
                 type="number"
                 min="0"
                 class="elegant-input"
-                :label="t('inventarioRutas.form.kmsInicioLabel')"
-                :rules="kmsInicioRules"
-                :error="!!serverErrors.kmsInicio"
-                :error-message="serverErrors.kmsInicio"
+                :label="
+                  t(
+                    esHoras
+                      ? 'inventarioRutas.form.horasInicioLabel'
+                      : 'inventarioRutas.form.kmsInicioLabel',
+                  )
+                "
+                :suffix="unidad"
+                :rules="kmsHorasInicioRules"
+                :error="!!serverErrors.kmsHorasInicio"
+                :error-message="serverErrors.kmsHorasInicio"
                 lazy-rules
-                @update:model-value="clearServerError('kmsInicio')"
+                @update:model-value="clearServerError('kmsHorasInicio')"
               />
             </div>
             <div class="col-12 col-sm-6">
               <q-input
-                v-model.number="kmsFinal"
+                v-model.number="kmsHorasFinal"
                 outlined
                 dense
                 clearable
                 type="number"
                 min="0"
                 class="elegant-input"
-                :label="t('inventarioRutas.form.kmsFinalLabel')"
-                :rules="kmsFinalRules"
-                :error="!!serverErrors.kmsFinal"
-                :error-message="serverErrors.kmsFinal"
+                :label="
+                  t(
+                    esHoras
+                      ? 'inventarioRutas.form.horasFinalLabel'
+                      : 'inventarioRutas.form.kmsFinalLabel',
+                  )
+                "
+                :suffix="unidad"
+                :rules="kmsHorasFinalRules"
+                :error="!!serverErrors.kmsHorasFinal"
+                :error-message="serverErrors.kmsHorasFinal"
                 lazy-rules
-                @update:model-value="clearServerError('kmsFinal')"
+                @update:model-value="clearServerError('kmsHorasFinal')"
               />
             </div>
           </div>
@@ -230,7 +244,16 @@
 
         <div v-if="isEditMode && consumos.length > 0" class="q-mt-md">
           <div class="row items-center text-subtitle2 text-teal-10">
-            <span>{{ t('inventarioRutas.form.consumosTitle') }}</span>
+            <span>
+              {{ t('inventarioRutas.form.consumosTitle') }}
+              ({{
+                t(
+                  esHoras
+                    ? 'inventarioRutas.form.consumosLecturaHoras'
+                    : 'inventarioRutas.form.consumosLecturaKms',
+                )
+              }})
+            </span>
             <q-space />
             <span v-if="litrosTotal != null">
               {{ t('inventarioRutas.form.consumosLitrosTotal', { litros: litrosTotal }) }}
@@ -243,6 +266,7 @@
                   t('inventarioRutas.form.consumoItem', {
                     fecha: formatDateTime(consumo.fecha),
                     kms: consumo.kms,
+                    unidad,
                     litros: consumo.litros,
                   })
                 }}
@@ -273,6 +297,7 @@ import { computed, ref, watch } from 'vue';
 import { AxiosError } from 'axios';
 import { useQuasar, type QForm } from 'quasar';
 import { useI18n } from 'vue-i18n';
+import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useAuthStore } from '@/stores/auth';
 import { useElemsInventarioStore } from '@/stores/elemsInventario';
 import { useRutasStore, type Ruta, type RutaConsumo, type RutaForm } from '@/stores/rutas';
@@ -284,6 +309,8 @@ import GlassCard from '@/components/common/GlassCard.vue';
 const props = defineProps<{
   elemInventarioId: number;
   ruta: Ruta | null;
+  /** Tipo de funcionamiento del vehículo (1 km, 2 horas); null o ausente → km. */
+  tipoFuncionamientoId?: number | null | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -299,6 +326,8 @@ const rutasStore = useRutasStore();
 const usersStore = useUsersStore();
 const elemsStore = useElemsInventarioStore();
 
+const { esHoras, unidad } = useUnidadRuta(() => props.tipoFuncionamientoId);
+
 const isEditMode = computed(() => props.ruta !== null);
 
 const FIELD_KEYS = new Set([
@@ -307,8 +336,8 @@ const FIELD_KEYS = new Set([
   'fechaFinal',
   'lugarInicio',
   'lugarFinal',
-  'kmsInicio',
-  'kmsFinal',
+  'kmsHorasInicio',
+  'kmsHorasFinal',
   'peaje',
   'hombreCaido',
   'hombreCaidoId',
@@ -321,8 +350,8 @@ const fechaInicio = ref<string | null>(null);
 const fechaFinal = ref<string | null>(null);
 const lugarInicio = ref('');
 const lugarFinal = ref('');
-const kmsInicio = ref<number | string | null>(null);
-const kmsFinal = ref<number | string | null>(null);
+const kmsHorasInicio = ref<number | string | null>(null);
+const kmsHorasFinal = ref<number | string | null>(null);
 const peaje = ref<number | string | null>(null);
 const usoPrivado = ref(false);
 const limpieza = ref(false);
@@ -366,31 +395,41 @@ const nonNegativeRules = [
   (val: number | string | null) =>
     val === null || val === '' || Number(val) >= 0 || t('inventarioRutas.form.nonNegative'),
 ];
-const kmsInicioRules = [
+const kmsHorasInicioRules = [
   (val: number | string | null) =>
-    (val !== null && val !== '') || t('inventarioRutas.form.kmsInicioRequired'),
+    (val !== null && val !== '') ||
+    t(
+      esHoras.value
+        ? 'inventarioRutas.form.horasInicioRequired'
+        : 'inventarioRutas.form.kmsInicioRequired',
+    ),
   (val: number | string | null) =>
     val === null || val === '' || Number(val) >= 0 || t('inventarioRutas.form.nonNegative'),
 ];
 
-// `fecha_final` y `kms_final` van juntos o ninguno.
-function hasFinalKms(): boolean {
-  return kmsFinal.value !== null && kmsFinal.value !== '';
+// `fecha_final` y `kms_horas_final` van juntos o ninguno.
+function hasFinalLectura(): boolean {
+  return kmsHorasFinal.value !== null && kmsHorasFinal.value !== '';
 }
-const fechaFinalRules = [
-  () => !!fechaFinal.value === hasFinalKms() || t('inventarioRutas.form.finalPair'),
-];
-const kmsFinalRules = [
-  () => !!fechaFinal.value === hasFinalKms() || t('inventarioRutas.form.finalPair'),
+function finalPairMessage(): string {
+  return t(
+    esHoras.value ? 'inventarioRutas.form.finalPairHoras' : 'inventarioRutas.form.finalPair',
+  );
+}
+const fechaFinalRules = [() => !!fechaFinal.value === hasFinalLectura() || finalPairMessage()];
+const kmsHorasFinalRules = [
+  () => !!fechaFinal.value === hasFinalLectura() || finalPairMessage(),
   (val: number | string | null) =>
     val === null || val === '' || Number(val) >= 0 || t('inventarioRutas.form.nonNegative'),
   (val: number | string | null) =>
     val === null ||
     val === '' ||
-    kmsInicio.value === null ||
-    kmsInicio.value === '' ||
-    Number(val) >= Number(kmsInicio.value) ||
-    t('inventarioRutas.form.kmsFinalLower'),
+    kmsHorasInicio.value === null ||
+    kmsHorasInicio.value === '' ||
+    Number(val) >= Number(kmsHorasInicio.value) ||
+    t(
+      esHoras.value ? 'inventarioRutas.form.horasFinalLower' : 'inventarioRutas.form.kmsFinalLower',
+    ),
 ];
 
 // `clearable` deja el campo en null o en '' según el navegador.
@@ -412,8 +451,8 @@ function resetForm() {
   fechaFinal.value = toDateTimeInput(ruta?.fechaFinal);
   lugarInicio.value = ruta?.lugarInicio ?? '';
   lugarFinal.value = ruta?.lugarFinal ?? '';
-  kmsInicio.value = ruta?.kmsInicio ?? null;
-  kmsFinal.value = ruta?.kmsFinal ?? null;
+  kmsHorasInicio.value = ruta?.kmsHorasInicio ?? null;
+  kmsHorasFinal.value = ruta?.kmsHorasFinal ?? null;
   peaje.value = ruta?.peaje ?? null;
   usoPrivado.value = ruta?.usoPrivado ?? false;
   limpieza.value = ruta?.limpieza ?? false;
@@ -432,18 +471,20 @@ function resetForm() {
   formRef.value?.resetValidation();
 }
 
-// Alta: kms de inicio = kms finales de la última ruta terminada, o los kms iniciales del
-// vehículo. Es una ayuda editable: si falla o el usuario ya escribió algo, se ignora.
-async function prefillKmsInicio(seq: number) {
+// Alta: lectura de inicio = lectura final de la última ruta terminada, o los kms/horas
+// iniciales del vehículo según su tipo. Es una ayuda editable: si falla o el usuario ya
+// escribió algo, se ignora.
+async function prefillKmsHorasInicio(seq: number) {
   try {
     const ultima = await rutasStore.fetchUltimaRutaTerminada(props.elemInventarioId);
-    let kms = ultima?.kmsFinal ?? null;
-    if (kms == null) {
+    let lectura = ultima?.kmsHorasFinal ?? null;
+    if (lectura == null) {
       const detail = await elemsStore.fetchElem(props.elemInventarioId);
-      kms = detail.form.vehiculo?.kmsIniciales ?? null;
+      const vehiculo = detail.form.vehiculo;
+      lectura = (esHoras.value ? vehiculo?.horasIniciales : vehiculo?.kmsIniciales) ?? null;
     }
-    if (seq !== openSeq || kmsInicio.value !== null || kms == null) return;
-    kmsInicio.value = kms;
+    if (seq !== openSeq || kmsHorasInicio.value !== null || lectura == null) return;
+    kmsHorasInicio.value = lectura;
   } catch {
     // Sin precarga: el campo queda vacío.
   }
@@ -486,7 +527,7 @@ watch(visible, (isVisible) => {
   resetForm();
   void loadConductores(seq);
   if (props.ruta) void loadDetalle(seq, props.ruta.id);
-  else void prefillKmsInicio(seq);
+  else void prefillKmsHorasInicio(seq);
 });
 
 function onFilterConductores(val: string, update: (fn: () => void) => void) {
@@ -590,8 +631,8 @@ async function onSubmit() {
     fechaFinal: fechaFinal.value ? fromDateTimeInput(fechaFinal.value) : null,
     lugarInicio: lugarInicio.value,
     lugarFinal: lugarFinal.value,
-    kmsInicio: toNumberOrNull(kmsInicio.value),
-    kmsFinal: toNumberOrNull(kmsFinal.value),
+    kmsHorasInicio: toNumberOrNull(kmsHorasInicio.value),
+    kmsHorasFinal: toNumberOrNull(kmsHorasFinal.value),
     peaje: toNumberOrNull(peaje.value),
     usoPrivado: usoPrivado.value,
     limpieza: limpieza.value,

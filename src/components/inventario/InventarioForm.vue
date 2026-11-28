@@ -681,7 +681,7 @@
                 "
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+            <div v-if="isEditMode && !vehiculoEsHoras" class="col-12 col-sm-6 col-md-3">
               <q-input
                 :model-value="form.vehiculo.kmsActuales"
                 outlined
@@ -693,7 +693,7 @@
                 :label="t('inventario.form.labels.kmsActuales')"
               />
             </div>
-            <div v-if="isEditMode" class="col-12 col-sm-6 col-md-3">
+            <div v-if="isEditMode && vehiculoEsHoras" class="col-12 col-sm-6 col-md-3">
               <q-input
                 :model-value="form.vehiculo.horasActuales"
                 outlined
@@ -1134,6 +1134,7 @@ import { useAuxiliaresInventarioStore } from '@/stores/auxiliaresInventario';
 import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { useInventarioPdf } from '@/composables/useInventarioPdf';
+import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useAuthStore } from '@/stores/auth';
 import { useMantenimientoPlanesStore } from '@/stores/mantenimientoPlanes';
 import { useItvPlanesStore } from '@/stores/itvPlanes';
@@ -1267,6 +1268,9 @@ function emptyForm(): ElemInventarioForm {
 }
 
 const form = ref<ElemInventarioForm>(emptyForm());
+
+// Lectura actual de solo lectura de vehículos: kms u horas según el tipo de funcionamiento (null → km).
+const { esHoras: vehiculoEsHoras } = useUnidadRuta(() => form.value.vehiculo?.tipoFuncionamientoId);
 
 // --- Validaciones ------------------------------------------------------------
 
