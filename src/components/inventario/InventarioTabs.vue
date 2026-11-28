@@ -6,15 +6,15 @@
           {{ t(`inventario.form.editTitle.${tipoKey}`) }}
         </div>
 
-        <!-- Cabecera del vehículo (SPEC 75): solo lectura, a la altura del título y a la derecha. -->
+        <!-- Cabecera del elemento (SPEC 75 vehículos, SPEC 76 maquinaria): solo lectura, a la altura del título y a la derecha. -->
         <div
-          v-if="tipoId === 1 && !cabeceraFallida"
-          class="vehiculo-cabecera"
+          v-if="(tipoId === 1 || tipoId === 2) && !cabeceraFallida"
+          class="elem-cabecera"
           :aria-busy="cabecera ? 'false' : 'true'"
         >
           <template v-if="cabecera">
             <span
-              class="vehiculo-cabecera__nombre text-subtitle1 text-weight-bold text-teal-10 font-outfit"
+              class="elem-cabecera__nombre text-subtitle1 text-weight-bold text-teal-10 font-outfit"
             >
               {{ cabecera.nombre }}
             </span>
@@ -237,12 +237,16 @@ const cabecera = ref<{
 const cabeceraFallida = ref(false);
 
 async function loadDetalleCabecera() {
-  if (props.tipoId !== 1) return;
+  // Cabecera para vehículos (1) y maquinaria (2); los EPIs no tienen (SPEC 76).
+  if (props.tipoId !== 1 && props.tipoId !== 2) return;
   const requestedId = props.id;
   try {
     const detail = await elemsStore.fetchElem(requestedId);
     if (requestedId === props.id) {
-      tipoFuncionamientoId.value = detail.form.vehiculo?.tipoFuncionamientoId ?? null;
+      // El tipo de funcionamiento solo existe en vehículos.
+      if (props.tipoId === 1) {
+        tipoFuncionamientoId.value = detail.form.vehiculo?.tipoFuncionamientoId ?? null;
+      }
       cabecera.value = {
         nombre: detail.form.nombre,
         referencia: detail.form.referencia || null,
@@ -393,7 +397,7 @@ function goToList() {
 </script>
 
 <style scoped>
-.vehiculo-cabecera {
+.elem-cabecera {
   display: flex;
   flex: 1 1 0;
   flex-wrap: wrap;
@@ -405,13 +409,13 @@ function goToList() {
   text-align: right;
 }
 
-.vehiculo-cabecera__nombre {
+.elem-cabecera__nombre {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 599px) {
-  .vehiculo-cabecera {
+  .elem-cabecera {
     flex-basis: 100%;
     justify-content: flex-start;
     text-align: left;
