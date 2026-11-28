@@ -5,6 +5,31 @@
         <div class="text-h5 text-weight-bolder text-teal-10 font-outfit">
           {{ t(`inventario.form.editTitle.${tipoKey}`) }}
         </div>
+
+        <!-- Cabecera del vehículo (SPEC 75): solo lectura, a la altura del título y a la derecha. -->
+        <div
+          v-if="tipoId === 1 && !cabeceraFallida"
+          class="vehiculo-cabecera"
+          :aria-busy="cabecera ? 'false' : 'true'"
+        >
+          <template v-if="cabecera">
+            <span
+              class="vehiculo-cabecera__nombre text-subtitle1 text-weight-bold text-teal-10 font-outfit"
+            >
+              {{ cabecera.nombre }}
+            </span>
+            <span v-if="cabecera.referencia" class="text-grey-8">
+              <span class="text-weight-medium">{{ t('inventario.form.labels.referencia') }}:</span>
+              {{ cabecera.referencia }}
+            </span>
+            <PlacaMatricula v-if="cabecera.matricula" :matricula="cabecera.matricula" />
+          </template>
+          <template v-else>
+            <q-skeleton type="text" width="160px" height="24px" />
+            <q-skeleton type="rect" width="110px" height="24px" />
+          </template>
+        </div>
+
         <q-btn
           v-if="carpetaActiva !== 'informacion'"
           flat
@@ -124,6 +149,7 @@ import InventarioIntervenciones from '@/components/inventario/InventarioInterven
 import IntervencionFormDialog from '@/components/inventario/IntervencionFormDialog.vue';
 import InventarioRutas from '@/components/inventario/InventarioRutas.vue';
 import InventarioEquipos from '@/components/inventario/InventarioEquipos.vue';
+import PlacaMatricula from '@/components/inventario/PlacaMatricula.vue';
 
 type CarpetaKey =
   | 'informacion'
@@ -200,21 +226,48 @@ function onRegistrarSaved() {
 const elemsStore = useElemsInventarioStore();
 const tipoFuncionamientoId = ref<number | null>(null);
 
-async function loadTipoFuncionamiento() {
+// Datos de la cabecera del vehículo (SPEC 75), tomados del mismo detalle (sin petición extra:
+// `fetchElem` deduplica las llamadas en vuelo). `cabeceraFallida` evita mostrar el placeholder
+// de carga eternamente si el detalle falla.
+const cabecera = ref<{
+  nombre: string;
+  referencia: string | null;
+  matricula: string | null;
+} | null>(null);
+const cabeceraFallida = ref(false);
+
+async function loadDetalleCabecera() {
   if (props.tipoId !== 1) return;
   const requestedId = props.id;
   try {
     const detail = await elemsStore.fetchElem(requestedId);
     if (requestedId === props.id) {
       tipoFuncionamientoId.value = detail.form.vehiculo?.tipoFuncionamientoId ?? null;
+      cabecera.value = {
+        nombre: detail.form.nombre,
+        referencia: detail.form.referencia || null,
+        matricula: detail.form.vehiculo?.matricula || null,
+      };
+      cabeceraFallida.value = false;
     }
   } catch {
-    // Sin el dato se asume km; «Información» ya notifica los errores de carga del elemento.
+    // Sin el dato se asume km y no se muestra cabecera; «Información» ya notifica los errores.
+    if (requestedId === props.id) cabeceraFallida.value = true;
   }
 }
 
-onMounted(() => void loadTipoFuncionamiento());
-watch(refreshKey, () => void loadTipoFuncionamiento());
+onMounted(() => void loadDetalleCabecera());
+watch(refreshKey, () => void loadDetalleCabecera());
+// Navegación entre vehículos: se descarta el dato anterior y se vuelve a cargar.
+watch(
+  () => props.id,
+  () => {
+    cabecera.value = null;
+    cabeceraFallida.value = false;
+    tipoFuncionamientoId.value = null;
+    void loadDetalleCabecera();
+  },
+);
 
 const TIPO_KEYS = { 1: 'vehiculos', 2: 'maquinaria', 3: 'epis' } as const;
 const tipoKey = computed(() => TIPO_KEYS[props.tipoId]);
@@ -338,3 +391,30 @@ function goToList() {
   void router.push(`/inventario/${tipoKey.value}`);
 }
 </script>
+
+<style scoped>
+.vehiculo-cabecera {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 16px;
+  min-width: 0;
+  min-height: 32px;
+  text-align: right;
+}
+
+.vehiculo-cabecera__nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .vehiculo-cabecera {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+</style>
