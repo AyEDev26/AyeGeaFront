@@ -233,6 +233,7 @@
         :class="{
           'inventario-table--sticky': true,
           'inventario-table--with-actions': hasActionsColumn,
+          'inventario-table--with-matricula': tipoId === 1,
         }"
         :rows="sortedItems"
         :columns="columns"
@@ -562,9 +563,11 @@ function marcaModelo(marca: string | null | undefined, modelo: string | null | u
 }
 
 // Vehículos, maquinaria y EPIs: acciones, referencia y nombre quedan ancladas a la izquierda (SPEC 20, 56, 57).
+// En vehículos también matrícula, entre referencia y nombre (SPEC 65).
 function withStickyColumns(cols: QTableColumn<ElemInventario>[]): QTableColumn<ElemInventario>[] {
   const sticky: Record<string, string> = {
     referencia: 'sticky-col sticky-col--referencia',
+    matricula: 'sticky-col sticky-col--matricula',
     nombre: 'sticky-col sticky-col--nombre',
   };
   return cols.map((c) => {
@@ -611,9 +614,12 @@ const dataColumns = computed<QTableColumn<ElemInventario>[]>(() => {
   };
 
   if (props.tipoId === 1) {
+    // Matrícula va justo tras referencia y antes de nombre (SPEC 65).
+    const [referencia, ...restoBase] = commonRevisables;
     return withStickyColumns([
-      ...commonRevisables,
+      referencia!,
       col('matricula', (r) => r.vehiculo?.matricula),
+      ...restoBase,
       col('marcaModelo', (r) => marcaModelo(r.vehiculo?.marca, r.vehiculo?.modelo)),
       col('ultimaRevision', (r) => r.vehiculo?.ultimaRevision, formatDate),
       col('proximaRevision', (r) => r.vehiculo?.proximaRevision, formatDate),
@@ -828,6 +834,13 @@ const stateLoadingAttrs = useDelayedLoading(() => state.value.loading);
   --sticky-actions-width: 90px;
   --sticky-referencia-width: 130px;
   --sticky-referencia-left: 0px;
+  --sticky-matricula-width: 130px;
+  --sticky-matricula-offset: 0px;
+}
+
+/* Solo vehículos: matrícula queda anclada entre referencia y nombre (SPEC 65). */
+.inventario-table--with-matricula {
+  --sticky-matricula-offset: var(--sticky-matricula-width);
 }
 
 /* Con columna de acciones, referencia y nombre se desplazan por su ancho (SPEC 56). */
@@ -863,8 +876,18 @@ const stateLoadingAttrs = useDelayedLoading(() => state.value.loading);
   text-overflow: ellipsis;
 }
 
-.inventario-table--sticky :deep(.sticky-col--nombre) {
+.inventario-table--sticky :deep(.sticky-col--matricula) {
   left: calc(var(--sticky-referencia-left) + var(--sticky-referencia-width));
+  width: var(--sticky-matricula-width);
+  min-width: var(--sticky-matricula-width);
+  max-width: var(--sticky-matricula-width);
+  overflow: hidden;
+}
+
+.inventario-table--sticky :deep(.sticky-col--nombre) {
+  left: calc(
+    var(--sticky-referencia-left) + var(--sticky-referencia-width) + var(--sticky-matricula-offset)
+  );
   min-width: 180px;
   max-width: 240px;
   white-space: normal;
