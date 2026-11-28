@@ -1250,6 +1250,7 @@ export default {
     fetchError: 'No se pudieron cargar los costes.',
     retry: 'Reintentar',
     noData: 'Sin datos',
+    ariaLabel: 'Desglose de costes',
   },
   inventarioDocumentos: {
     sections: {

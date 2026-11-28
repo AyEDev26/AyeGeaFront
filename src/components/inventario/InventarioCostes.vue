@@ -12,21 +12,27 @@
       />
     </div>
 
-    <div v-else class="row q-col-gutter-md">
-      <div v-for="item in items" :key="item.key" class="col-12 col-sm-4">
-        <div class="text-caption text-grey-7">
+    <dl v-else class="costes-desglose" :aria-label="t('inventarioCostes.ariaLabel')">
+      <div
+        v-for="item in items"
+        :key="item.key"
+        class="costes-row"
+        :class="{ 'costes-row--total': item.key === 'total' }"
+      >
+        <dt class="costes-label">
+          <span v-if="item.key === 'mantenimiento'" class="costes-plus" aria-hidden="true">+</span>
           {{ t(`inventario.carpetas.costesLabels.${item.key}`) }}
-        </div>
-        <q-skeleton v-if="loading" type="text" height="2rem" width="60%" />
-        <div v-else class="text-h6" :class="{ 'text-weight-bold': item.key === 'total' }">
-          <template v-if="item.value !== null">{{ formatMoney(item.value) }}</template>
+        </dt>
+        <dd class="costes-amount">
+          <q-skeleton v-if="loading" type="text" height="1.5rem" width="6rem" class="q-ml-auto" />
+          <template v-else-if="item.value !== null">{{ formatMoney(item.value) }}</template>
           <template v-else>
             <span aria-hidden="true">—</span>
             <span class="visually-hidden">{{ t('inventarioCostes.noData') }}</span>
           </template>
-        </div>
+        </dd>
       </div>
-    </div>
+    </dl>
   </GlassCard>
 </template>
 
@@ -51,11 +57,16 @@ const errorMessage = ref<string | null>(null);
 let requestSeq = 0;
 
 // Importes tal y como los devuelve la API; el frontend no suma ni recalcula.
-const items = computed(() => [
-  { key: 'compra', value: costes.value?.precioCompra ?? null },
-  { key: 'mantenimiento', value: costes.value?.intervenciones ?? null },
-  { key: 'total', value: costes.value?.total ?? null },
-]);
+// Si `costes` existe y no hay precio de compra, se muestra como 0 (la API ya lo trata así en `total`).
+// Si `costes` es null (la API no lo devuelve), las tres filas muestran «—».
+const items = computed(() => {
+  const c = costes.value;
+  return [
+    { key: 'compra', value: c ? (c.precioCompra ?? 0) : null },
+    { key: 'mantenimiento', value: c?.intervenciones ?? null },
+    { key: 'total', value: c?.total ?? null },
+  ];
+});
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR' }).format(value);
@@ -82,3 +93,59 @@ async function load() {
 onMounted(load);
 watch(() => [props.id, props.refreshKey], load);
 </script>
+
+<style scoped>
+.costes-desglose {
+  max-width: 420px;
+  width: 100%;
+  margin: 0;
+}
+
+.costes-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.costes-label {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.75;
+}
+
+.costes-plus {
+  display: inline-block;
+  width: 1ch;
+  margin-right: 4px;
+  font-weight: 600;
+}
+
+.costes-amount {
+  margin: 0;
+  margin-left: auto;
+  text-align: right;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Línea separadora + énfasis del total */
+.costes-row--total {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.costes-row--total .costes-label {
+  font-size: 1.1rem;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.costes-row--total .costes-amount {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+</style>

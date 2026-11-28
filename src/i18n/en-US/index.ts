@@ -1248,6 +1248,7 @@ export default {
     fetchError: 'Could not load the costs.',
     retry: 'Retry',
     noData: 'No data',
+    ariaLabel: 'Cost breakdown',
   },
   inventarioDocumentos: {
     sections: {
