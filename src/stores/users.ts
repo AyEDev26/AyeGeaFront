@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface OrgRef {
   id: number;
@@ -181,18 +182,28 @@ export const useUsersStore = defineStore('users', () => {
     }
   }
 
+  // Caché de sesión de fetchUsersSelector (SPEC 74); se invalida al crear/editar/borrar usuarios.
+  const selectorCache = createAllCache<UserSelectorOption>();
+
+  function invalidateSelector() {
+    selectorCache.clear();
+  }
+
   async function createUser(payload: CreateUserPayload) {
     await api.post('/users', payload);
+    invalidateSelector();
     await fetchUsers(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateUser(id: number, payload: UpdateUserPayload) {
     await api.put(`/users/${id}`, payload);
+    invalidateSelector();
     await fetchUsers(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteUser(id: number) {
     await api.delete(`/users/${id}`);
+    invalidateSelector();
     await fetchUsers(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
@@ -226,9 +237,11 @@ export const useUsersStore = defineStore('users', () => {
   }
 
   // Usuarios activos sin paginar, para selects (GET /users/selector).
-  async function fetchUsersSelector(): Promise<UserSelectorOption[]> {
-    const response = await api.get<{ data: UserSelectorOption[] }>('/users/selector');
-    return response.data.data.map((u) => ({ id: u.id, name: u.name }));
+  function fetchUsersSelector(): Promise<UserSelectorOption[]> {
+    return selectorCache.get({}, async () => {
+      const response = await api.get<{ data: UserSelectorOption[] }>('/users/selector');
+      return response.data.data.map((u) => ({ id: u.id, name: u.name }));
+    });
   }
 
   return {
@@ -239,6 +252,7 @@ export const useUsersStore = defineStore('users', () => {
     fetchUsers,
     fetchAllUsers,
     fetchUsersSelector,
+    invalidateSelector,
     createUser,
     updateUser,
     deleteUser,

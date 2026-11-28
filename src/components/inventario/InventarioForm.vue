@@ -56,6 +56,7 @@
             type="submit"
             :label="t('common.save')"
             :loading="saving"
+            :disable="requiredOptionsLoading"
           />
         </div>
 
@@ -206,6 +207,7 @@
                     option-label="label"
                     class="elegant-input"
                     :options="categoriaSelect.shown.value"
+                    :loading="optionsLoading.categoria"
                     :label="t('inventario.form.labels.categoria') + ' *'"
                     :rules="[requiredRule]"
                     lazy-rules
@@ -233,6 +235,7 @@
                     class="elegant-input"
                     :disable="!form.categoriaId"
                     :options="subcategoriaSelect.shown.value"
+                    :loading="optionsLoading.subcategoria"
                     :label="t('inventario.form.labels.subcategoria')"
                     :error="!!serverErrors.subcategoriaId"
                     :error-message="serverErrors.subcategoriaId"
@@ -252,6 +255,7 @@
                     option-label="label"
                     class="elegant-input"
                     :options="estadoOptions"
+                    :loading="optionsLoading.estado"
                     :label="t('inventario.form.labels.estado')"
                     :error="!!serverErrors.estadoId"
                     :error-message="serverErrors.estadoId"
@@ -301,6 +305,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="delegacionSelect.shown.value"
+                :loading="optionsLoading.delegacion"
                 :label="t('inventario.form.labels.delegacion')"
                 :error="!!serverErrors.delegacionId"
                 :error-message="serverErrors.delegacionId"
@@ -326,6 +331,7 @@
                 class="elegant-input"
                 :disable="!form.delegacionId"
                 :options="ubicacionSelect.shown.value"
+                :loading="optionsLoading.ubicacion"
                 :label="t('inventario.form.labels.ubicacion')"
                 :error="!!serverErrors.ubicacionId"
                 :error-message="serverErrors.ubicacionId"
@@ -350,6 +356,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="departamentoSelect.shown.value"
+                :loading="optionsLoading.departamento"
                 :label="t('inventario.form.labels.departamento')"
                 :error="!!serverErrors.departamentoId"
                 :error-message="serverErrors.departamentoId"
@@ -389,6 +396,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="proveedorSelect.shown.value"
+                :loading="optionsLoading.proveedor"
                 :label="t('inventario.form.labels.proveedor')"
                 :error="!!serverErrors.proveedorId"
                 :error-message="serverErrors.proveedorId"
@@ -581,6 +589,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="tipoFuncionamientoSelect.shown.value"
+                :loading="optionsLoading.tipoFuncionamiento"
                 :label="t('inventario.form.labels.tipoFuncionamiento')"
                 :error="!!serverErrors.tipoFuncionamientoId"
                 :error-message="serverErrors.tipoFuncionamientoId"
@@ -605,6 +614,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="responsableSelect.shown.value"
+                :loading="optionsLoading.responsable"
                 :label="t('inventario.form.labels.responsable')"
                 :error="!!serverErrors.responsableId"
                 :error-message="serverErrors.responsableId"
@@ -812,6 +822,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="tipoFuncionamientoSelect.shown.value"
+                :loading="optionsLoading.tipoFuncionamiento"
                 :label="t('inventario.form.labels.tipoFuncionamiento')"
                 :error="!!serverErrors.tipoFuncionamientoId"
                 :error-message="serverErrors.tipoFuncionamientoId"
@@ -906,6 +917,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="responsableSelect.shown.value"
+                :loading="optionsLoading.responsable"
                 :label="t('inventario.form.labels.responsable')"
                 :error="!!serverErrors.responsableId"
                 :error-message="serverErrors.responsableId"
@@ -930,6 +942,7 @@
                 option-label="label"
                 class="elegant-input"
                 :options="vehiculoSelect.shown.value"
+                :loading="optionsLoading.vehiculo"
                 :label="t('inventario.form.labels.vehiculo')"
                 :error="!!serverErrors.vehiculoId"
                 :error-message="serverErrors.vehiculoId"
@@ -1113,7 +1126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar, type QForm } from 'quasar';
 import { AxiosError } from 'axios';
@@ -1413,47 +1426,116 @@ function toOptions<T extends { id: number; nombre: string }>(items: T[]): Select
   return items.map((i) => ({ id: i.id, label: i.nombre }));
 }
 
+// Estado de carga por select (SPEC 74): el formulario se muestra sin esperar a las opciones.
+type OptionsKey =
+  | 'categoria'
+  | 'subcategoria'
+  | 'estado'
+  | 'delegacion'
+  | 'ubicacion'
+  | 'departamento'
+  | 'proveedor'
+  | 'tipoFuncionamiento'
+  | 'responsable'
+  | 'vehiculo';
+
+const optionsLoading = reactive<Record<OptionsKey, boolean>>({
+  categoria: false,
+  subcategoria: false,
+  estado: false,
+  delegacion: false,
+  ubicacion: false,
+  departamento: false,
+  proveedor: false,
+  tipoFuncionamiento: false,
+  responsable: false,
+  vehiculo: false,
+});
+
+// Solo la categoría es obligatoria: «Guardar» espera a que tenga opciones.
+const requiredOptionsLoading = computed(() => optionsLoading.categoria);
+
+function track<T>(key: OptionsKey, promise: Promise<T>): Promise<T> {
+  optionsLoading[key] = true;
+  return promise.finally(() => {
+    optionsLoading[key] = false;
+  });
+}
+
 // Un fallo de carga de un select (p. ej. 403 por permisos) deja su lista vacía con un aviso.
 async function loadSelectOptions() {
   const loaders: Promise<unknown>[] = [
-    categoriasStore.fetchAllCategorias(props.tipoId).then((r) => (categorias.value = toOptions(r))),
-    subcategoriasStore
-      .fetchAllSubcategorias({ tipoElementoInventarioId: props.tipoId })
-      .then((r) => (allSubcategorias.value = r)),
-    delegacionesStore.fetchAllDelegaciones().then((r) => (delegaciones.value = toOptions(r))),
-    ubicacionesStore.fetchAllUbicaciones().then((r) => (allUbicaciones.value = r)),
-    departamentosStore.fetchAllDepartamentos().then((r) => (departamentos.value = toOptions(r))),
-    proveedoresStore.fetchAllProveedores().then((r) => (proveedores.value = toOptions(r))),
-    auxiliaresStore
-      .fetchEstados()
-      .then((r) => (estados.value = r.map((e) => ({ id: e.id, label: e.descripcion })))),
+    track(
+      'categoria',
+      categoriasStore
+        .fetchAllCategorias(props.tipoId)
+        .then((r) => (categorias.value = toOptions(r))),
+    ),
+    track(
+      'subcategoria',
+      subcategoriasStore
+        .fetchAllSubcategorias({ tipoElementoInventarioId: props.tipoId })
+        .then((r) => (allSubcategorias.value = r)),
+    ),
+    track(
+      'delegacion',
+      delegacionesStore.fetchAllDelegaciones().then((r) => (delegaciones.value = toOptions(r))),
+    ),
+    track(
+      'ubicacion',
+      ubicacionesStore.fetchAllUbicaciones().then((r) => (allUbicaciones.value = r)),
+    ),
+    track(
+      'departamento',
+      departamentosStore.fetchAllDepartamentos().then((r) => (departamentos.value = toOptions(r))),
+    ),
+    track(
+      'proveedor',
+      proveedoresStore.fetchAllProveedores().then((r) => (proveedores.value = toOptions(r))),
+    ),
+    track(
+      'estado',
+      auxiliaresStore
+        .fetchEstados()
+        .then((r) => (estados.value = r.map((e) => ({ id: e.id, label: e.descripcion })))),
+    ),
   ];
   // Vehículos y maquinaria comparten responsable.
   if (props.tipoId !== 3) {
     loaders.push(
-      usersStore
-        .fetchUsersSelector()
-        .then((r) => (responsables.value = r.map((u) => ({ id: u.id, label: u.name })))),
+      track(
+        'responsable',
+        usersStore
+          .fetchUsersSelector()
+          .then((r) => (responsables.value = r.map((u) => ({ id: u.id, label: u.name })))),
+      ),
     );
   }
   // Vehículos y maquinaria comparten tipo de funcionamiento.
   if (props.tipoId === 1 || props.tipoId === 2) {
     loaders.push(
-      auxiliaresStore
-        .fetchTiposFuncionamiento()
-        .then(
-          (r) => (tiposFuncionamiento.value = r.map((e) => ({ id: e.id, label: e.descripcion }))),
-        ),
+      track(
+        'tipoFuncionamiento',
+        auxiliaresStore
+          .fetchTiposFuncionamiento()
+          .then(
+            (r) => (tiposFuncionamiento.value = r.map((e) => ({ id: e.id, label: e.descripcion }))),
+          ),
+      ),
     );
   }
   if (props.tipoId === 2) {
     loaders.push(
-      elemsStore.fetchAllVehiculos().then(
-        (r) =>
-          (vehiculos.value = r.map((v) => ({
-            id: v.id,
-            label: `${[v.referencia, v.matricula].filter(Boolean).join(' / ')} ${v.nombre}`.trim(),
-          }))),
+      track(
+        'vehiculo',
+        elemsStore.fetchAllVehiculos().then(
+          (r) =>
+            (vehiculos.value = r.map((v) => ({
+              id: v.id,
+              label:
+                `${[v.referencia, v.matricula].filter(Boolean).join(' / ')} ${v.nombre}`.trim(),
+            }))),
+        ),
       ),
     );
   }
@@ -1707,9 +1789,13 @@ watch(
 );
 
 onMounted(async () => {
+  // Las opciones se cargan en segundo plano (cada select muestra su estado de carga). El spinner
+  // global solo cubre el detalle en edición; en alta el formulario se pinta de inmediato.
+  void loadSelectOptions();
+  if (elemId.value === null) return;
   loading.value = true;
   try {
-    await Promise.all([loadSelectOptions(), elemId.value !== null ? loadElem(elemId.value) : null]);
+    await loadElem(elemId.value);
   } finally {
     loading.value = false;
   }

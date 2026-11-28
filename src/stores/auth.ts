@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { api } from '@/boot/axios';
 import { clearAllCaches } from '@/utils/all-cache';
+import { useUsersStore } from '@/stores/users';
 
 export interface AuthUser {
   id: number;
@@ -214,6 +215,8 @@ export const useAuthStore = defineStore('auth', () => {
       return;
     }
     await api.put(`/users/${user.value.id}`, payload);
+    // El nombre propio puede haber cambiado: el selector de usuarios cacheado queda obsoleto.
+    useUsersStore().invalidateSelector();
     await fetchMe();
   }
 

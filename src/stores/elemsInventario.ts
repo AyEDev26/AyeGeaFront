@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export type TipoElemInventarioId = 1 | 2 | 3;
 
@@ -569,6 +570,8 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
     2: createTipoState(),
     3: createTipoState(),
   });
+  // Caché de sesión de fetchAllVehiculos (SPEC 74); se invalida con invalidateTipo(1).
+  const vehiculosCache = createAllCache<VehiculoOption>();
 
   async function fetchElems(
     tipoId: TipoElemInventarioId,
@@ -600,13 +603,27 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
   // El listado del tipo se recarga al montarse: basta con descartar el estado en caché.
   function invalidateTipo(tipoId: TipoElemInventarioId) {
     byTipo.value[tipoId] = createTipoState();
+    // La lista de vehículos del select de maquinaria (SPEC 74) depende del tipo 1.
+    if (tipoId === 1) vehiculosCache.clear();
   }
 
+  // Peticiones de detalle en curso, por id. Solo deduplica en vuelo: la entrada se elimina al
+  // terminar y el resultado NO se cachea, así `refreshKey` sigue obteniendo datos frescos.
+  const detalleEnVuelo = new Map<number, Promise<ElemInventarioDetail>>();
+
   async function fetchElem(id: number): Promise<ElemInventarioDetail> {
-    const response = await api.get<{ data: ElemInventarioDetailResource }>(
-      `/elems-inventario/${id}`,
-    );
-    return mapDetail(response.data.data);
+    let pending = detalleEnVuelo.get(id);
+    if (!pending) {
+      pending = api
+        .get<{ data: ElemInventarioDetailResource }>(`/elems-inventario/${id}`)
+        .then((response) => mapDetail(response.data.data))
+        .finally(() => {
+          detalleEnVuelo.delete(id);
+        });
+      detalleEnVuelo.set(id, pending);
+    }
+    // Copia por consumidor: la promesa compartida no debe devolver el mismo objeto mutable.
+    return structuredClone(await pending);
   }
 
   // Devuelve el id del elemento creado (necesario para subir la imagen después).
@@ -659,7 +676,11 @@ export const useElemsInventarioStore = defineStore('elemsInventario', () => {
   }
 
   // Todos los vehículos (tipo 1) recorriendo las páginas (per_page=100), sin tocar byTipo.
-  async function fetchAllVehiculos(): Promise<VehiculoOption[]> {
+  function fetchAllVehiculos(): Promise<VehiculoOption[]> {
+    return vehiculosCache.get({}, loadAllVehiculos);
+  }
+
+  async function loadAllVehiculos(): Promise<VehiculoOption[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: ElemInventarioResource[]; meta: RawPaginationMeta };
