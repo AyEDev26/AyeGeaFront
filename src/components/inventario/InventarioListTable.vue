@@ -258,6 +258,11 @@
             </q-chip>
           </q-td>
         </template>
+        <template #body-cell-matricula="props">
+          <q-td :props="props">
+            <PlacaMatricula :matricula="props.row.vehiculo?.matricula" />
+          </q-td>
+        </template>
         <template #body-cell-critico="props">
           <q-td :props="props">
             <q-chip
@@ -328,6 +333,7 @@ import { useInventarioListExport } from '@/composables/useInventarioListExport';
 import { getApiErrorMessage } from '@/utils/api-error';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
+import PlacaMatricula from '@/components/inventario/PlacaMatricula.vue';
 
 const props = defineProps<{
   tipoId: TipoElemInventarioId;
