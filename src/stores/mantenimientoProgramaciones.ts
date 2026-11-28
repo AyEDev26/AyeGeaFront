@@ -249,6 +249,30 @@ export const useMantenimientoProgramacionesStore = defineStore(
       };
     }
 
+    // Carga todas las páginas sin tocar `items` / `meta` (vista agrupada, SPEC 67).
+    // Página 1 con per_page=100 y el resto en paralelo; orden del backend y
+    // deduplicado por id. Si falla cualquier página, rechaza (sin datos parciales).
+    async function listAllProgramaciones(
+      filters: Omit<ProgramacionesFilters, 'page' | 'perPage'>,
+    ): Promise<Programacion[]> {
+      const first = await listProgramaciones({ ...filters, page: 1, perPage: 100 });
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(first.meta.lastPage - 1, 0) }, (_, i) =>
+          listProgramaciones({ ...filters, page: i + 2, perPage: 100 }),
+        ),
+      );
+      const seen = new Set<number>();
+      const all: Programacion[] = [];
+      for (const page of [first, ...rest]) {
+        for (const row of page.items) {
+          if (seen.has(row.id)) continue;
+          seen.add(row.id);
+          all.push(row);
+        }
+      }
+      return all;
+    }
+
     // Listado ligero sin tocar `items` (p. ej. selector del diálogo de intervención).
     async function fetchProgramacionesActivas(elemInventarioId: number): Promise<Programacion[]> {
       const response = await api.get<{ data: { items: ProgramacionResource[] } }>(
@@ -282,6 +306,7 @@ export const useMantenimientoProgramacionesStore = defineStore(
       loading,
       fetchProgramaciones,
       listProgramaciones,
+      listAllProgramaciones,
       fetchProgramacionesActivas,
       createProgramacion,
       updateProgramacion,
