@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Proveedor {
   id: number;
@@ -65,6 +66,8 @@ export const useProveedoresStore = defineStore('proveedores', () => {
   });
   const loading = ref(false);
   const filters = ref<ProveedoresFilters>({});
+  // Caché de sesión de fetchAllProveedores (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Proveedor>();
 
   async function fetchProveedores(page = 1, perPage = 15, newFilters: ProveedoresFilters = {}) {
     loading.value = true;
@@ -89,21 +92,24 @@ export const useProveedoresStore = defineStore('proveedores', () => {
 
   async function createProveedor(payload: ProveedorPayload) {
     await api.post('/proveedores', payload);
+    allCache.clear();
     await fetchProveedores(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateProveedor(id: number, payload: ProveedorPayload) {
     await api.put(`/proveedores/${id}`, payload);
+    allCache.clear();
     await fetchProveedores(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteProveedor(id: number) {
     await api.delete(`/proveedores/${id}`);
+    allCache.clear();
     await fetchProveedores(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
-  async function fetchAllProveedores(): Promise<Proveedor[]> {
+  async function loadAllProveedores(): Promise<Proveedor[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: ProveedorResource[]; meta: RawPaginationMeta };
@@ -115,6 +121,11 @@ export const useProveedoresStore = defineStore('proveedores', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapProveedor));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo.
+  function fetchAllProveedores(): Promise<Proveedor[]> {
+    return allCache.get({}, loadAllProveedores);
   }
 
   return {

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Departamento {
   id: number;
@@ -52,6 +53,8 @@ export const useDepartamentosStore = defineStore('departamentos', () => {
   });
   const loading = ref(false);
   const filters = ref<DepartamentosFilters>({});
+  // Caché de sesión de fetchAllDepartamentos (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Departamento>();
 
   async function fetchDepartamentos(page = 1, perPage = 15, newFilters: DepartamentosFilters = {}) {
     loading.value = true;
@@ -75,16 +78,19 @@ export const useDepartamentosStore = defineStore('departamentos', () => {
 
   async function createDepartamento(payload: DepartamentoPayload) {
     await api.post('/departamentos', payload);
+    allCache.clear();
     await fetchDepartamentos(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateDepartamento(id: number, payload: DepartamentoPayload) {
     await api.put(`/departamentos/${id}`, payload);
+    allCache.clear();
     await fetchDepartamentos(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteDepartamento(id: number) {
     await api.delete(`/departamentos/${id}`);
+    allCache.clear();
     await fetchDepartamentos(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
@@ -99,7 +105,7 @@ export const useDepartamentosStore = defineStore('departamentos', () => {
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
-  async function fetchAllDepartamentos(): Promise<Departamento[]> {
+  async function loadAllDepartamentos(): Promise<Departamento[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: DepartamentoResource[]; meta: RawPaginationMeta };
@@ -111,6 +117,11 @@ export const useDepartamentosStore = defineStore('departamentos', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapDepartamento));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo.
+  function fetchAllDepartamentos(): Promise<Departamento[]> {
+    return allCache.get({}, loadAllDepartamentos);
   }
 
   return {

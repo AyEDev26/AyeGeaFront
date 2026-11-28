@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Categoria {
   id: number;
@@ -74,6 +75,8 @@ export const useCategoriasStore = defineStore('categorias', () => {
   });
   const loading = ref(false);
   const filters = ref<CategoriasFilters>({});
+  // Caché de sesión de fetchAllCategorias (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Categoria>();
 
   async function fetchCategorias(page = 1, perPage = 15, newFilters: CategoriasFilters = {}) {
     loading.value = true;
@@ -107,23 +110,26 @@ export const useCategoriasStore = defineStore('categorias', () => {
 
   async function createCategoria(payload: CategoriaPayload): Promise<Categoria> {
     const response = await api.post<{ data: CategoriaResource }>('/categorias', payload);
+    allCache.clear();
     await fetchCategorias(meta.value.currentPage, meta.value.perPage, filters.value);
     return mapCategoria(response.data.data);
   }
 
   async function updateCategoria(id: number, payload: CategoriaPayload) {
     await api.put(`/categorias/${id}`, payload);
+    allCache.clear();
     await fetchCategorias(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteCategoria(id: number) {
     await api.delete(`/categorias/${id}`);
+    allCache.clear();
     await fetchCategorias(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
   // Con tipoElementoInventarioId, solo las categorías de ese tipo.
-  async function fetchAllCategorias(tipoElementoInventarioId?: number): Promise<Categoria[]> {
+  async function loadAllCategorias(tipoElementoInventarioId?: number): Promise<Categoria[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: CategoriaResource[]; meta: RawPaginationMeta };
@@ -143,6 +149,13 @@ export const useCategoriasStore = defineStore('categorias', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapCategoria));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo (clave: tipo).
+  function fetchAllCategorias(tipoElementoInventarioId?: number): Promise<Categoria[]> {
+    return allCache.get({ tipoElementoInventarioId }, () =>
+      loadAllCategorias(tipoElementoInventarioId),
+    );
   }
 
   return {

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Subcategoria {
   id: number;
@@ -102,6 +103,8 @@ export const useSubcategoriasStore = defineStore('subcategorias', () => {
   });
   const loading = ref(false);
   const filters = ref<SubcategoriasFilters>({});
+  // Caché de sesión de fetchAllSubcategorias (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Subcategoria>();
 
   async function fetchSubcategorias(page = 1, perPage = 15, newFilters: SubcategoriasFilters = {}) {
     loading.value = true;
@@ -131,22 +134,25 @@ export const useSubcategoriasStore = defineStore('subcategorias', () => {
 
   async function createSubcategoria(payload: SubcategoriaPayload) {
     await api.post('/subcategorias', payload);
+    allCache.clear();
     await fetchSubcategorias(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateSubcategoria(id: number, payload: SubcategoriaPayload) {
     await api.put(`/subcategorias/${id}`, payload);
+    allCache.clear();
     await fetchSubcategorias(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteSubcategoria(id: number) {
     await api.delete(`/subcategorias/${id}`);
+    allCache.clear();
     await fetchSubcategorias(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
   // Filtrable por categoría o por tipo de elemento de inventario.
-  async function fetchAllSubcategorias(
+  async function loadAllSubcategorias(
     opts: { categoriaId?: number; tipoElementoInventarioId?: number } = {},
   ): Promise<Subcategoria[]> {
     const fetchPage = async (page: number) => {
@@ -169,6 +175,16 @@ export const useSubcategoriasStore = defineStore('subcategorias', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapSubcategoria));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo (clave: categoría y tipo).
+  function fetchAllSubcategorias(
+    opts: { categoriaId?: number; tipoElementoInventarioId?: number } = {},
+  ): Promise<Subcategoria[]> {
+    return allCache.get(
+      { categoriaId: opts.categoriaId, tipoElementoInventarioId: opts.tipoElementoInventarioId },
+      () => loadAllSubcategorias(opts),
+    );
   }
 
   // Lectura de GET /periodicidades recorriendo todas las páginas (per_page=100), solo para selects.

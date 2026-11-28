@@ -807,11 +807,13 @@ async function onClearClick() {
   await fetchPage(1, pagination.value.rowsPerPage);
 }
 
-onMounted(() => {
-  void loadSelectOptions();
-  void onRequest({
+// SPEC 73: la tabla se pide primero; las listas de los selects (no necesarias para pintar filas)
+// se cargan al terminar la primera carga de la tabla (onRequest no lanza: fetchPage captura el error).
+onMounted(async () => {
+  await onRequest({
     pagination: { page: pagination.value.page, rowsPerPage: pagination.value.rowsPerPage },
   });
+  await loadSelectOptions();
 });
 
 const stateLoadingAttrs = useDelayedLoading(() => state.value.loading);

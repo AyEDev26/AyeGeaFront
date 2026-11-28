@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Ubicacion {
   id: number;
@@ -70,6 +71,8 @@ export const useUbicacionesStore = defineStore('ubicaciones', () => {
   });
   const loading = ref(false);
   const filters = ref<UbicacionesFilters>({});
+  // Caché de sesión de fetchAllUbicaciones (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Ubicacion>();
 
   async function fetchUbicaciones(page = 1, perPage = 15, newFilters: UbicacionesFilters = {}) {
     loading.value = true;
@@ -93,16 +96,19 @@ export const useUbicacionesStore = defineStore('ubicaciones', () => {
 
   async function createUbicacion(payload: UbicacionPayload) {
     await api.post('/ubicaciones', payload);
+    allCache.clear();
     await fetchUbicaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateUbicacion(id: number, payload: UbicacionPayload) {
     await api.put(`/ubicaciones/${id}`, payload);
+    allCache.clear();
     await fetchUbicaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteUbicacion(id: number) {
     await api.delete(`/ubicaciones/${id}`);
+    allCache.clear();
     await fetchUbicaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
@@ -124,7 +130,7 @@ export const useUbicacionesStore = defineStore('ubicaciones', () => {
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
-  async function fetchAllUbicaciones(): Promise<Ubicacion[]> {
+  async function loadAllUbicaciones(): Promise<Ubicacion[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: UbicacionResource[]; meta: RawPaginationMeta };
@@ -136,6 +142,11 @@ export const useUbicacionesStore = defineStore('ubicaciones', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapUbicacion));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo.
+  function fetchAllUbicaciones(): Promise<Ubicacion[]> {
+    return allCache.get({}, loadAllUbicaciones);
   }
 
   return {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { api } from '@/boot/axios';
+import { clearAllCaches } from '@/utils/all-cache';
 
 export interface AuthUser {
   id: number;
@@ -136,6 +137,8 @@ export const useAuthStore = defineStore('auth', () => {
     expiresAt.value = null;
     twoFactorPendingEmail.value = null;
     localStorage.removeItem(STORAGE_KEY);
+    // SPEC 73: las listas cacheadas de selects no deben sobrevivir a la sesión.
+    clearAllCaches();
   }
 
   async function login(email: string, password: string) {

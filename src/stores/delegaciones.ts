@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
 import type { PaginationMeta } from '@/stores/users';
+import { createAllCache } from '@/utils/all-cache';
 
 export interface Delegacion {
   id: number;
@@ -61,6 +62,8 @@ export const useDelegacionesStore = defineStore('delegaciones', () => {
   });
   const loading = ref(false);
   const filters = ref<DelegacionesFilters>({});
+  // Caché de sesión de fetchAllDelegaciones (SPEC 73); se invalida en create/update/delete.
+  const allCache = createAllCache<Delegacion>();
 
   async function fetchDelegaciones(page = 1, perPage = 15, newFilters: DelegacionesFilters = {}) {
     loading.value = true;
@@ -84,16 +87,19 @@ export const useDelegacionesStore = defineStore('delegaciones', () => {
 
   async function createDelegacion(payload: DelegacionPayload) {
     await api.post('/delegaciones', payload);
+    allCache.clear();
     await fetchDelegaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function updateDelegacion(id: number, payload: DelegacionPayload) {
     await api.put(`/delegaciones/${id}`, payload);
+    allCache.clear();
     await fetchDelegaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
   async function deleteDelegacion(id: number) {
     await api.delete(`/delegaciones/${id}`);
+    allCache.clear();
     await fetchDelegaciones(meta.value.currentPage, meta.value.perPage, filters.value);
   }
 
@@ -108,7 +114,7 @@ export const useDelegacionesStore = defineStore('delegaciones', () => {
   }
 
   // Recorre todas las páginas (per_page=100) sin tocar items/meta/filters.
-  async function fetchAllDelegaciones(): Promise<Delegacion[]> {
+  async function loadAllDelegaciones(): Promise<Delegacion[]> {
     const fetchPage = async (page: number) => {
       const response = await api.get<{
         data: { items: DelegacionResource[]; meta: RawPaginationMeta };
@@ -120,6 +126,11 @@ export const useDelegacionesStore = defineStore('delegaciones', () => {
       Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, i) => fetchPage(i + 2)),
     );
     return [first, ...rest].flatMap((page) => page.items.map(mapDelegacion));
+  }
+
+  // Con caché de sesión y deduplicación de peticiones en vuelo.
+  function fetchAllDelegaciones(): Promise<Delegacion[]> {
+    return allCache.get({}, loadAllDelegaciones);
   }
 
   // Delegaciones sin paginar, ordenadas por nombre, para selects (GET /delegaciones/selector).
