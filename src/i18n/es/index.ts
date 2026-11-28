@@ -1127,6 +1127,7 @@ export default {
       origen: 'Origen',
       ultima: 'Última',
       proxima: 'Próxima',
+      restante: 'Restante',
       estado: 'Estado',
       actions: 'Acciones',
     },
@@ -1154,6 +1155,14 @@ export default {
     units: {
       km: 'km',
       horas: 'h',
+    },
+    restante: {
+      today: 'hoy',
+      tomorrow: 'mañana',
+      inDays: 'en {count} días | en {count} día | en {count} días',
+      daysAgo: 'hace {count} días | hace {count} día | hace {count} días',
+      remaining: 'faltan {value} {unit}',
+      exceeded: 'excedido en {value} {unit}',
     },
     form: {
       createTitle: 'Añadir programación',

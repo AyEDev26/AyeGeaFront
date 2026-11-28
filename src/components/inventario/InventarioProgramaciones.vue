@@ -141,6 +141,22 @@
         </q-td>
       </template>
 
+      <template #body-cell-restante="cell">
+        <q-td :props="cell">
+          <template v-if="restanteLines(cell.row).length > 0">
+            <div
+              v-for="line in restanteLines(cell.row)"
+              :key="line.key"
+              class="text-caption"
+              :class="line.negative ? 'text-red-9' : 'text-grey-7'"
+            >
+              {{ line.text }}
+            </div>
+          </template>
+          <span v-else class="text-grey-6">{{ EMPTY }}</span>
+        </q-td>
+      </template>
+
       <template #body-cell-estado="cell">
         <q-td :props="cell">
           <q-chip
@@ -216,6 +232,7 @@ import { useQuasar, type QTableColumn } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useDelayedLoading } from '@/composables/useDelayedLoading';
 import { useAuthStore } from '@/stores/auth';
+import { useElemsInventarioStore } from '@/stores/elemsInventario';
 import {
   PROGRAMACION_ESTADO,
   PROGRAMACION_ORIGEN,
@@ -225,6 +242,7 @@ import {
   type ProgramacionOrigen,
 } from '@/stores/mantenimientoProgramaciones';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { diasRestantes, medidaRestante } from '@/utils/programaciones-restantes';
 import ProgramacionFormDialog from '@/components/inventario/ProgramacionFormDialog.vue';
 
 const EMPTY = '—';
@@ -236,6 +254,9 @@ const props = defineProps<{
   tipoId?: number;
   // Se incrementa desde fuera (p. ej. al registrar una intervención) para recargar el listado.
   refreshKey?: number;
+  // Sube cuando cambian los km/horas actuales del elemento (p. ej. al registrar una ruta);
+  // solo relee la ficha, sin recargar el listado.
+  lecturaKey?: number;
 }>();
 
 // `changed`: una programación se creó, cambió o eliminó (la ficha debe recargarse).
@@ -249,6 +270,7 @@ const $q = useQuasar();
 const { t, locale } = useI18n();
 const auth = useAuthStore();
 const store = useMantenimientoProgramacionesStore();
+const elemsStore = useElemsInventarioStore();
 
 const canView = computed(() => auth.hasPermission('mantenimiento_revisiones.ver'));
 const canCreate = computed(() => auth.hasPermission('mantenimiento_revisiones.crear'));
@@ -309,6 +331,24 @@ const loadingAttrs = useDelayedLoading(() => store.loading);
 // Una respuesta tardía se descarta si ya se lanzó otra petición o cambió el elemento.
 let requestSeq = 0;
 
+// Km y horas actuales del elemento (no vienen en la programación). Se usan para los «restantes».
+const lecturaActual = ref<{ kms: number | null; horas: number | null } | null>(null);
+let lecturaSeq = 0;
+
+// Un fallo al pedir la ficha no bloquea la tabla: simplemente no hay lectura actual.
+async function loadLectura() {
+  const seq = ++lecturaSeq;
+  try {
+    const detail = await elemsStore.fetchElem(props.id);
+    if (seq !== lecturaSeq) return;
+    const source = props.tipoId === 2 ? detail.form.maquinaria : detail.form.vehiculo;
+    lecturaActual.value = source ? { kms: source.kmsActuales, horas: source.horasActuales } : null;
+  } catch {
+    if (seq !== lecturaSeq) return;
+    lecturaActual.value = null;
+  }
+}
+
 function formatDate(value: string | null): string {
   if (!value) return EMPTY;
   const date = new Date(value.length === 10 ? `${value}T00:00` : value.replace(' ', 'T'));
@@ -324,6 +364,54 @@ function formatMedida(km: number | null, horas: string | null): string {
     return `${nf.format(Number(horas))} ${t('inventarioProgramaciones.units.horas')}`;
   }
   return EMPTY;
+}
+
+interface RestanteLine {
+  key: string;
+  text: string;
+  negative: boolean;
+}
+
+function diasText(dias: number): string {
+  if (dias === 0) return t('inventarioProgramaciones.restante.today');
+  if (dias === 1) return t('inventarioProgramaciones.restante.tomorrow');
+  if (dias > 1) return t('inventarioProgramaciones.restante.inDays', { count: dias }, dias);
+  return t('inventarioProgramaciones.restante.daysAgo', { count: -dias }, -dias);
+}
+
+function medidaText(restante: number, unit: 'km' | 'horas'): string {
+  const value = new Intl.NumberFormat(locale.value).format(Math.abs(restante));
+  const key = restante < 0 ? 'exceeded' : 'remaining';
+  return t(`inventarioProgramaciones.restante.${key}`, {
+    value,
+    unit: t(`inventarioProgramaciones.units.${unit}`),
+  });
+}
+
+// Líneas informativas bajo «Próxima»; solo para programaciones activas Al día / Próximo / Vencido.
+// El estado del chip sigue siendo el de la API: aquí no se recalcula.
+function restanteLines(row: Programacion): RestanteLine[] {
+  const showable =
+    row.activa &&
+    (row.estadoId === PROGRAMACION_ESTADO.AL_DIA ||
+      row.estadoId === PROGRAMACION_ESTADO.PROXIMO ||
+      row.estadoId === PROGRAMACION_ESTADO.VENCIDO);
+  if (!showable) return [];
+
+  const lines: RestanteLine[] = [];
+  const dias = diasRestantes(row.proximaFecha);
+  if (dias !== null) {
+    lines.push({ key: 'dias', text: diasText(dias), negative: dias < 0 });
+  }
+  const km = medidaRestante(row.proximoKm, lecturaActual.value?.kms ?? null);
+  if (km !== null) {
+    lines.push({ key: 'km', text: medidaText(km, 'km'), negative: km < 0 });
+  }
+  const horas = medidaRestante(row.proximasHoras, lecturaActual.value?.horas ?? null);
+  if (horas !== null) {
+    lines.push({ key: 'horas', text: medidaText(horas, 'horas'), negative: horas < 0 });
+  }
+  return lines;
 }
 
 function estadoColor(id: ProgramacionEstadoId): string {
@@ -386,6 +474,12 @@ const columns = computed<QTableColumn<Programacion>[]>(() => [
   {
     name: 'proxima',
     label: t('inventarioProgramaciones.columns.proxima'),
+    field: 'proximaFecha',
+    align: 'left',
+  },
+  {
+    name: 'restante',
+    label: t('inventarioProgramaciones.columns.restante'),
     field: 'proximaFecha',
     align: 'left',
   },
@@ -513,6 +607,20 @@ watch(
     pagination.value = { page: 1, rowsPerPage: pagination.value.rowsPerPage, rowsNumber: 0 };
     if (!allowed) return;
     void load(1, pagination.value.rowsPerPage);
+  },
+  { immediate: true },
+);
+
+// Lectura actual del elemento: al montar y al cambiar elemento, tipo o refresco.
+watch(
+  () => [props.id, props.tipoId, props.refreshKey, props.lecturaKey, canView.value] as const,
+  ([, , , , allowed]) => {
+    if (!allowed) {
+      lecturaSeq++;
+      lecturaActual.value = null;
+      return;
+    }
+    void loadLectura();
   },
   { immediate: true },
 );

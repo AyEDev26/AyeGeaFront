@@ -1125,6 +1125,7 @@ export default {
       origen: 'Origin',
       ultima: 'Last',
       proxima: 'Next',
+      restante: 'Remaining',
       estado: 'Status',
       actions: 'Actions',
     },
@@ -1152,6 +1153,14 @@ export default {
     units: {
       km: 'km',
       horas: 'h',
+    },
+    restante: {
+      today: 'today',
+      tomorrow: 'tomorrow',
+      inDays: 'in {count} days | in {count} day | in {count} days',
+      daysAgo: '{count} days ago | {count} day ago | {count} days ago',
+      remaining: '{value} {unit} left',
+      exceeded: 'exceeded by {value} {unit}',
     },
     form: {
       createTitle: 'Add schedule',

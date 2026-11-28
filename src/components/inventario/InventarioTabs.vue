@@ -66,6 +66,7 @@
             :id="id"
             :tipo-id="tipoId"
             :refresh-key="programacionesRefreshKey"
+            :lectura-key="refreshKey"
             @changed="refreshKey++"
             @registrar="openRegistrarIntervencion"
           />
