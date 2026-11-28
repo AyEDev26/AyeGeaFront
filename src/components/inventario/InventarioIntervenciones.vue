@@ -216,6 +216,7 @@ import {
 } from '@/stores/mantenimientoProgramaciones';
 import { useMantenimientoTiposTareaStore } from '@/stores/mantenimientoTiposTarea';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate, formatDateTime } from '@/utils/date';
 import IntervencionFormDialog from '@/components/inventario/IntervencionFormDialog.vue';
 
 const EMPTY = '—';
@@ -299,20 +300,6 @@ const loadingAttrs = useDelayedLoading(() => store.loading);
 // Una respuesta tardía se descarta si ya se lanzó otra petición o cambió el elemento.
 let requestSeq = 0;
 
-function formatDateTime(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(value.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' });
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(value.length === 10 ? `${value}T00:00` : value.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(locale.value, { dateStyle: 'short' });
-}
-
 // Km y/u horas, según lo que venga relleno.
 function formatMedida(row: Intervencion): string {
   const nf = new Intl.NumberFormat(locale.value);
@@ -343,7 +330,7 @@ const columns = computed<QTableColumn<Intervencion>[]>(() => {
     {
       name: 'fecha',
       label: t('inventarioIntervenciones.columns.fecha'),
-      field: (row) => formatDateTime(row.fecha),
+      field: (row) => formatDateTime(row.fecha, locale.value),
       align: 'left',
     },
     {
@@ -379,7 +366,7 @@ const columns = computed<QTableColumn<Intervencion>[]>(() => {
     {
       name: 'validaHasta',
       label: t('inventarioIntervenciones.columns.validaHasta'),
-      field: (row) => formatDate(row.validaHasta),
+      field: (row) => formatDate(row.validaHasta, locale.value),
       align: 'left',
     },
     {
@@ -478,7 +465,7 @@ function onDeleteConfirm(row: Intervencion) {
     title: t('inventarioIntervenciones.deleteDialogTitle'),
     message: t('inventarioIntervenciones.deleteDialogMessage', {
       tarea: row.tipoTarea.nombre,
-      fecha: formatDateTime(row.fecha),
+      fecha: formatDateTime(row.fecha, locale.value),
     }),
     cancel: true,
     persistent: true,

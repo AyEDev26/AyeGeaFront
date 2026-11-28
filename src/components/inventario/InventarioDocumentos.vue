@@ -70,9 +70,9 @@
               text-color="white"
               :title="cell.row.caducado ? t('documentos.expired') : undefined"
             >
-              {{ formatDate(cell.row.fechaCaducidad) }}
+              {{ formatDate(cell.row.fechaCaducidad, locale) }}
             </q-chip>
-            <template v-else>{{ formatDate(cell.row.fechaCaducidad) }}</template>
+            <template v-else>{{ formatDate(cell.row.fechaCaducidad, locale) }}</template>
           </q-td>
         </template>
 
@@ -151,9 +151,8 @@ import {
 import { useElemsInventarioStore } from '@/stores/elemsInventario';
 import { useTiposDocumentoStore } from '@/stores/tiposDocumento';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import DocumentoFormDialog from '@/components/documentos/DocumentoFormDialog.vue';
-
-const EMPTY = '—';
 
 // Orden fijo de las secciones (de lo más concreto a lo más general).
 const ORIGENES: { origen: DocumentoOrigen; icon: string }[] = [
@@ -204,12 +203,6 @@ const sections = computed(() =>
     rows: rows.value.filter((row) => row.origen === origen),
   })),
 );
-
-function formatDate(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale.value);
-}
 
 const columns = computed<QTableColumn<Documento>[]>(() => [
   {

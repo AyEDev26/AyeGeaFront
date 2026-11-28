@@ -15,6 +15,7 @@ import { useProveedoresStore } from '@/stores/proveedores';
 import { useAuxiliaresInventarioStore } from '@/stores/auxiliaresInventario';
 import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate, formatDateTime, nowLocalDateTime } from '@/utils/date';
 import {
   generateInventarioPdf,
   type InventarioPdfField,
@@ -75,13 +76,6 @@ export function useInventarioPdf() {
   const loading = ref(false);
 
   const lbl = (key: string) => t(`inventario.form.labels.${key}`);
-
-  function formatDate(val: string | null) {
-    if (!val) return EMPTY;
-    const [y, m, d] = val.split('-').map(Number);
-    if (!y || !m || !d) return EMPTY;
-    return new Date(y, m - 1, d).toLocaleDateString(locale.value);
-  }
 
   const formatText = (val: string | null | undefined) => val?.trim() || EMPTY;
   const formatBool = (val: boolean) => t(val ? 'inventario.pdf.yes' : 'inventario.pdf.no');
@@ -239,8 +233,8 @@ export function useInventarioPdf() {
       {
         title: t('inventario.form.sections.fechas'),
         fields: [
-          field('fechaAlta', formatDate(f.fechaAlta)),
-          field('fechaBaja', formatDate(f.fechaBaja)),
+          field('fechaAlta', formatDate(f.fechaAlta, locale.value)),
+          field('fechaBaja', formatDate(f.fechaBaja, locale.value)),
           field('motivoBaja', formatText(f.motivoBaja)),
         ],
       },
@@ -253,10 +247,13 @@ export function useInventarioPdf() {
           field('matricula', formatText(v.matricula)),
           field('marca', formatText(v.marca)),
           field('modelo', formatText(v.modelo)),
-          field('fechaCompra', formatDate(v.fechaCompra)),
-          field('fechaPrimeraMatriculacion', formatDate(v.fechaPrimeraMatriculacion)),
-          field('fechaUltimaItvInicial', formatDate(v.fechaUltimaItvInicial)),
-          field('fechaVencimientoItvInicial', formatDate(v.fechaVencimientoItvInicial)),
+          field('fechaCompra', formatDate(v.fechaCompra, locale.value)),
+          field('fechaPrimeraMatriculacion', formatDate(v.fechaPrimeraMatriculacion, locale.value)),
+          field('fechaUltimaItvInicial', formatDate(v.fechaUltimaItvInicial, locale.value)),
+          field(
+            'fechaVencimientoItvInicial',
+            formatDate(v.fechaVencimientoItvInicial, locale.value),
+          ),
           field('tipoFuncionamiento', formatSelect(l.tiposFuncionamiento, v.tipoFuncionamientoId)),
           field('responsable', formatSelect(l.responsables, v.responsableId)),
           field('precio', formatPrice(v.precio)),
@@ -278,7 +275,7 @@ export function useInventarioPdf() {
           field('marca', formatText(m.marca)),
           field('modelo', formatText(m.modelo)),
           field('codInversion', formatText(m.codInversion)),
-          field('fechaCompra', formatDate(m.fechaCompra)),
+          field('fechaCompra', formatDate(m.fechaCompra, locale.value)),
           field('tipoFuncionamiento', formatSelect(l.tiposFuncionamiento, m.tipoFuncionamientoId)),
           field('kmsIniciales', formatNumber(m.kmsIniciales)),
           field('horasIniciales', formatNumber(m.horasIniciales)),
@@ -331,7 +328,7 @@ export function useInventarioPdf() {
           imageDataUrl,
           sections: buildSections(detail, lookups),
           generatedAt: t('inventario.pdf.generatedAt', {
-            date: new Date().toLocaleString(locale.value),
+            date: formatDateTime(nowLocalDateTime(), locale.value),
           }),
           footerLabel: (page, pages) => t('inventario.pdf.footerPage', { page, pages }),
         },

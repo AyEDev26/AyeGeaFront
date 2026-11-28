@@ -1564,21 +1564,8 @@ export default {
       activa: 'Situation',
       delegacion: 'Branch',
       search: 'Search by item',
-      searchHint: 'Only filters the results of the current page',
+      searchHint: 'Filters across all loaded results',
       clear: 'Clear filters',
-    },
-    vista: {
-      lista: 'List',
-      agrupada: 'Grouped',
-    },
-    agrupada: {
-      expandAll: 'Expand all',
-      collapseAll: 'Collapse all',
-      count: 'No schedules | {count} schedule | {count} schedules',
-      empty: 'No schedules match these filters',
-    },
-    aria: {
-      vista: 'Change view',
     },
   },
   layout: {

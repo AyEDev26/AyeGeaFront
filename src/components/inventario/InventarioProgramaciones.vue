@@ -125,7 +125,7 @@
 
       <template #body-cell-ultima="cell">
         <q-td :props="cell">
-          <div>{{ formatDate(cell.row.ultimaFecha) }}</div>
+          <div>{{ formatDate(cell.row.ultimaFecha, locale) }}</div>
           <div class="text-caption text-grey-7">
             {{ formatMedida(cell.row.ultimoKm, cell.row.ultimasHoras) }}
           </div>
@@ -134,7 +134,7 @@
 
       <template #body-cell-proxima="cell">
         <q-td :props="cell">
-          <div>{{ formatDate(cell.row.proximaFecha) }}</div>
+          <div>{{ formatDate(cell.row.proximaFecha, locale) }}</div>
           <div class="text-caption text-grey-7">
             {{ formatMedida(cell.row.proximoKm, cell.row.proximasHoras) }}
           </div>
@@ -242,6 +242,7 @@ import {
   type ProgramacionOrigen,
 } from '@/stores/mantenimientoProgramaciones';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import { diasRestantes, medidaRestante } from '@/utils/programaciones-restantes';
 import ProgramacionFormDialog from '@/components/inventario/ProgramacionFormDialog.vue';
 
@@ -347,13 +348,6 @@ async function loadLectura() {
     if (seq !== lecturaSeq) return;
     lecturaActual.value = null;
   }
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(value.length === 10 ? `${value}T00:00` : value.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(locale.value, { dateStyle: 'short' });
 }
 
 // Se muestra km u horas según cuál venga relleno (el otro es null).

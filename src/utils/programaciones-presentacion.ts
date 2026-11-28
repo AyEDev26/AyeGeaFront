@@ -8,17 +8,10 @@ import {
 } from '@/stores/mantenimientoProgramaciones';
 import { diasRestantes } from '@/utils/programaciones-restantes';
 
-// Helpers de presentación compartidos por la tabla del dashboard y las tarjetas agrupadas
-// (SPEC 66 / SPEC 67). Los que necesitan textos reciben `t` / `locale` como parámetros.
+// Helpers de presentación de la tabla del dashboard (SPEC 66). Los que necesitan textos
+// reciben `t` / `locale` como parámetros.
 
 export const EMPTY = '—';
-
-export function formatDate(value: string | null, locale: string): string {
-  if (!value) return EMPTY;
-  const date = new Date(value.length === 10 ? `${value}T00:00` : value.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(locale, { dateStyle: 'short' });
-}
 
 // Se muestra km u horas según cuál venga relleno (el otro es null).
 export function formatMedida(
@@ -36,11 +29,7 @@ export function formatMedida(
 }
 
 export function tipoIcon(row: Programacion): string {
-  return tipoIconById(row.elemInventario?.tipoElementoInventarioId);
-}
-
-export function tipoIconById(tipoId: number | null | undefined): string {
-  switch (tipoId) {
+  switch (row.elemInventario?.tipoElementoInventarioId) {
     case 1:
       return 'directions_car';
     case 2:
@@ -51,20 +40,12 @@ export function tipoIconById(tipoId: number | null | undefined): string {
 }
 
 // La única ficha existente es /inventario/.../editar y exige elementos_inventario.editar.
-export function fichaLinkById(
-  id: number,
-  tipoId: number | null | undefined,
-  canOpenFicha: boolean,
-): string | null {
-  if (!canOpenFicha) return null;
-  const base = tipoId === 1 ? 'vehiculos' : tipoId === 2 ? 'maquinaria' : null;
-  return base ? `/inventario/${base}/${id}/editar?carpeta=programaciones` : null;
-}
-
 export function fichaLink(row: Programacion, canOpenFicha: boolean): string | null {
   const elem = row.elemInventario;
-  if (!elem) return null;
-  return fichaLinkById(elem.id, elem.tipoElementoInventarioId, canOpenFicha);
+  if (!elem || !canOpenFicha) return null;
+  const tipoId = elem.tipoElementoInventarioId;
+  const base = tipoId === 1 ? 'vehiculos' : tipoId === 2 ? 'maquinaria' : null;
+  return base ? `/inventario/${base}/${elem.id}/editar?carpeta=programaciones` : null;
 }
 
 export function estadoColor(id: ProgramacionEstadoId): string {
@@ -132,4 +113,37 @@ export function restante(
   else if (dias > 1) text = t('inventarioProgramaciones.restante.inDays', { count: dias }, dias);
   else text = t('inventarioProgramaciones.restante.daysAgo', { count: -dias }, -dias);
   return { text, negative: dias < 0 };
+}
+
+// Orden de estados dentro de un elemento: lo más urgente primero.
+const ESTADO_ORDEN: Record<ProgramacionEstadoId, number> = {
+  [PROGRAMACION_ESTADO.VENCIDO]: 0,
+  [PROGRAMACION_ESTADO.PROXIMO]: 1,
+  [PROGRAMACION_ESTADO.AL_DIA]: 2,
+  [PROGRAMACION_ESTADO.COMPLETADA]: 3,
+  [PROGRAMACION_ESTADO.SUSPENDIDA]: 4,
+};
+
+// Devuelve una copia ordenada por elemento (A→Z, orden natural, sin distinguir tildes ni
+// mayúsculas) y, dentro de cada elemento, por estado, próxima fecha (nulas al final) e id.
+// El id del elemento desempata nombres iguales para que sus filas no se entremezclen.
+export function sortProgramacionesPorElemento(
+  rows: Programacion[],
+  locale: string,
+): Programacion[] {
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  const nombre = (row: Programacion) => row.elemInventario?.nombre ?? `#${row.elemInventarioId}`;
+  return [...rows].sort((a, b) => {
+    const byNombre = collator.compare(nombre(a), nombre(b));
+    if (byNombre !== 0) return byNombre;
+    if (a.elemInventarioId !== b.elemInventarioId) return a.elemInventarioId - b.elemInventarioId;
+    const byEstado = (ESTADO_ORDEN[a.estadoId] ?? 99) - (ESTADO_ORDEN[b.estadoId] ?? 99);
+    if (byEstado !== 0) return byEstado;
+    if (a.proximaFecha !== b.proximaFecha) {
+      if (a.proximaFecha === null) return 1;
+      if (b.proximaFecha === null) return -1;
+      return a.proximaFecha < b.proximaFecha ? -1 : 1;
+    }
+    return a.id - b.id;
+  });
 }

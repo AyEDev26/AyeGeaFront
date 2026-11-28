@@ -8,6 +8,7 @@ import {
   type TipoElemInventarioId,
 } from '@/stores/elemsInventario';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate, formatDateTime, nowLocalDateTime } from '@/utils/date';
 import {
   generateInventarioListExcel,
   generateInventarioListPdf,
@@ -159,7 +160,9 @@ export function useInventarioListExport(options: UseInventarioListExportOptions)
       const input: InventarioListExportInput = {
         tipoId,
         title: t(`inventario.export.titles.${TIPO_KEYS[tipoId]}`),
-        generatedAt: t('inventario.export.generatedAt', { date: now.toLocaleString(locale.value) }),
+        generatedAt: t('inventario.export.generatedAt', {
+          date: formatDateTime(nowLocalDateTime(), locale.value),
+        }),
         filtersTitle: t('inventario.export.filtersTitle'),
         noFiltersLabel: t('inventario.export.noFilters'),
         filters: buildFilterSummary(tipoId, filters),
@@ -169,7 +172,11 @@ export function useInventarioListExport(options: UseInventarioListExportOptions)
       };
       const exportOptions = {
         fileName: `${TIPO_KEYS[tipoId]}-listado-${fileDate(now)}.${format === 'excel' ? 'xlsx' : 'pdf'}`,
-        formatDate: (date: Date) => date.toLocaleDateString(locale.value),
+        formatDate: (date: Date) =>
+          formatDate(
+            `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+            locale.value,
+          ),
       };
 
       if (format === 'excel') {

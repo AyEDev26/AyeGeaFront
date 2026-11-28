@@ -1566,21 +1566,8 @@ export default {
       activa: 'Situación',
       delegacion: 'Delegación',
       search: 'Buscar por elemento',
-      searchHint: 'Filtra solo los resultados de la página actual',
+      searchHint: 'Filtra entre todos los resultados cargados',
       clear: 'Limpiar filtros',
-    },
-    vista: {
-      lista: 'Lista',
-      agrupada: 'Agrupada',
-    },
-    agrupada: {
-      expandAll: 'Expandir todo',
-      collapseAll: 'Contraer todo',
-      count: 'Sin programaciones | {count} programación | {count} programaciones',
-      empty: 'No hay programaciones con estos filtros',
-    },
-    aria: {
-      vista: 'Cambiar de vista',
     },
   },
   layout: {

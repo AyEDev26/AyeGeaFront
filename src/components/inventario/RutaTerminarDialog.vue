@@ -14,7 +14,7 @@
           <span class="ellipsis">
             {{
               t('inventarioRutas.terminar.context', {
-                fecha: formatDateTime(ruta.fechaInicio),
+                fecha: formatDateTime(ruta.fechaInicio, locale),
                 kms: formatNumber(ruta.kmsHorasInicio),
                 unidad,
               })
@@ -98,7 +98,7 @@ import { useI18n } from 'vue-i18n';
 import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useRutasStore, type Ruta } from '@/stores/rutas';
 import { getApiErrorMessage } from '@/utils/api-error';
-import { fromDateTimeInput, nowLocalDateTime } from '@/utils/date';
+import { formatDateTime, fromDateTimeInput, nowLocalDateTime } from '@/utils/date';
 import GlassCard from '@/components/common/GlassCard.vue';
 
 const props = defineProps<{
@@ -151,13 +151,6 @@ const kmsHorasFinalRules = [
       { kms: props.ruta.kmsHorasInicio },
     ),
 ];
-
-function formatDateTime(value: string): string {
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' });
-}
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(locale.value).format(value);

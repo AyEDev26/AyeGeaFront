@@ -140,20 +140,22 @@ import { useI18n } from 'vue-i18n';
 import { useItvPlanesStore, type ItvPlan, type ItvPlanesFilters } from '@/stores/itvPlanes';
 import { useAuthStore } from '@/stores/auth';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 
 const $q = useQuasar();
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useItvPlanesStore();
 const auth = useAuthStore();
 
 function formatVigencia(_value: unknown, row: ItvPlan) {
-  const { vigenteDesde, vigenteHasta } = row;
-  if (vigenteDesde && vigenteHasta) return `${vigenteDesde} → ${vigenteHasta}`;
-  if (vigenteDesde) return t('admin.itvPlanes.vigenciaFrom', { fecha: vigenteDesde });
-  if (vigenteHasta) return t('admin.itvPlanes.vigenciaUntil', { fecha: vigenteHasta });
+  const desde = formatDate(row.vigenteDesde, locale.value);
+  const hasta = formatDate(row.vigenteHasta, locale.value);
+  if (row.vigenteDesde && row.vigenteHasta) return `${desde} → ${hasta}`;
+  if (row.vigenteDesde) return t('admin.itvPlanes.vigenciaFrom', { fecha: desde });
+  if (row.vigenteHasta) return t('admin.itvPlanes.vigenciaUntil', { fecha: hasta });
   return '—';
 }
 

@@ -127,7 +127,7 @@
       >
         <template #body-cell-createdAt="props">
           <q-td :props="props">
-            {{ formatDate(props.row.createdAt) }}
+            {{ formatDateTime(props.row.createdAt, localeStore.current) }}
           </q-td>
         </template>
 
@@ -170,7 +170,7 @@
             <div class="text-caption text-grey-7">
               {{ t('admin.activityLog.columns.createdAt') }}
             </div>
-            <div>{{ formatDate(selectedEntry.createdAt) }}</div>
+            <div>{{ formatDateTime(selectedEntry.createdAt, localeStore.current) }}</div>
           </div>
 
           <div>
@@ -252,6 +252,7 @@ import {
 import { useUsersStore, type UserSelectorOption } from '@/stores/users';
 import { useLocaleStore } from '@/stores/locale';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDateTime } from '@/utils/date';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 
@@ -348,13 +349,6 @@ function buildFilters(): ActivityLogFilters {
     result.causerId = selectedCauser.value.id;
   }
   return result;
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat(localeStore.current, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
 }
 
 function notifyFetchError(error: unknown) {

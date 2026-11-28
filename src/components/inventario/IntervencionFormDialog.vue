@@ -214,7 +214,7 @@ import {
 } from '@/stores/mantenimientoProgramaciones';
 import { useMantenimientoTiposTareaStore } from '@/stores/mantenimientoTiposTarea';
 import { getApiErrorMessage } from '@/utils/api-error';
-import { fromDateTimeInput, nowLocalDateTime, toDateTimeInput } from '@/utils/date';
+import { formatDate, fromDateTimeInput, nowLocalDateTime, toDateTimeInput } from '@/utils/date';
 import GlassCard from '@/components/common/GlassCard.vue';
 
 interface TipoOption {
@@ -342,17 +342,9 @@ function toNumberOrNull(value: number | string | null): number | null {
   return value === null || value === '' ? null : Number(value);
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value.length === 10 ? `${value}T00:00` : value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(locale.value, { dateStyle: 'short' });
-}
-
 function programacionLabel(p: Programacion): string {
   const nombre = p.tipoTarea?.nombre ?? p.descripcion ?? `#${p.id}`;
-  const proxima = p.proximaFecha ? ` · ${formatDate(p.proximaFecha)}` : '';
+  const proxima = p.proximaFecha ? ` · ${formatDate(p.proximaFecha, locale.value)}` : '';
   return `${nombre} (${t(`inventarioProgramaciones.origen.${p.origen}`)})${proxima}`;
 }
 

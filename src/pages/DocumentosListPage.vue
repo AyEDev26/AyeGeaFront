@@ -143,9 +143,9 @@
               text-color="white"
               :title="props.row.caducado ? t('documentos.expired') : undefined"
             >
-              {{ formatDate(props.row.fechaCaducidad) }}
+              {{ formatDate(props.row.fechaCaducidad, locale) }}
             </q-chip>
-            <template v-else>{{ formatDate(props.row.fechaCaducidad) }}</template>
+            <template v-else>{{ formatDate(props.row.fechaCaducidad, locale) }}</template>
           </q-td>
         </template>
 
@@ -215,6 +215,7 @@ import { useCategoriasStore } from '@/stores/categorias';
 import { useSubcategoriasStore } from '@/stores/subcategorias';
 import { useAuthStore } from '@/stores/auth';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import DocumentoFormDialog from '@/components/documentos/DocumentoFormDialog.vue';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
@@ -239,12 +240,6 @@ interface SelectOption {
 const tipoOptions = ref<SelectOption[]>([]);
 const categoriaOptions = ref<SelectOption[]>([]);
 const subcategoriaOptions = ref<SelectOption[]>([]);
-
-function formatDate(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale.value);
-}
 
 const columns = computed<QTableColumn<Documento>[]>(() => [
   {

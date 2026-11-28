@@ -332,6 +332,7 @@ import { useDepartamentosStore } from '@/stores/departamentos';
 import { useProveedoresStore } from '@/stores/proveedores';
 import { useInventarioListExport } from '@/composables/useInventarioListExport';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import PlacaMatricula from '@/components/inventario/PlacaMatricula.vue';
@@ -550,12 +551,8 @@ function formatNullable(val: string | number | null | undefined) {
 }
 
 // Las fechas llegan como 'YYYY-MM-DD' (o ISO); se formatean según el idioma activo.
-function formatDate(val: string | number | null | undefined) {
-  if (!val) return '—';
-  const text = String(val);
-  const [y, m, d] = text.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return text;
-  return new Date(y, m - 1, d).toLocaleDateString(locale.value);
+function formatFecha(val: string | number | null | undefined) {
+  return formatDate(val == null ? null : String(val), locale.value);
 }
 
 function marcaModelo(marca: string | null | undefined, modelo: string | null | undefined) {
@@ -621,8 +618,8 @@ const dataColumns = computed<QTableColumn<ElemInventario>[]>(() => {
       col('matricula', (r) => r.vehiculo?.matricula),
       ...restoBase,
       col('marcaModelo', (r) => marcaModelo(r.vehiculo?.marca, r.vehiculo?.modelo)),
-      col('ultimaRevision', (r) => r.vehiculo?.ultimaRevision, formatDate),
-      col('proximaRevision', (r) => r.vehiculo?.proximaRevision, formatDate),
+      col('ultimaRevision', (r) => r.vehiculo?.ultimaRevision, formatFecha),
+      col('proximaRevision', (r) => r.vehiculo?.proximaRevision, formatFecha),
       col('responsable', (r) => r.vehiculo?.responsable?.nombre),
       col('critico', critico),
       estado,
@@ -632,8 +629,8 @@ const dataColumns = computed<QTableColumn<ElemInventario>[]>(() => {
     return withStickyColumns([
       ...commonRevisables,
       col('marcaModelo', (r) => marcaModelo(r.maquinaria?.marca, r.maquinaria?.modelo)),
-      col('ultimaRevision', (r) => r.maquinaria?.ultimaRevision, formatDate),
-      col('proximaRevision', (r) => r.maquinaria?.proximaRevision, formatDate),
+      col('ultimaRevision', (r) => r.maquinaria?.ultimaRevision, formatFecha),
+      col('proximaRevision', (r) => r.maquinaria?.proximaRevision, formatFecha),
       col('responsable', (r) => r.maquinaria?.responsable?.nombre),
       col('critico', critico),
       estado,

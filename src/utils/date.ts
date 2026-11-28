@@ -23,3 +23,59 @@ export function fromDateTimeInput(value: string): string {
   const base = value.replace('T', ' ');
   return base.length === 16 ? `${base}:00` : base;
 }
+
+const EMPTY_DATE = '—';
+
+// 'YYYY-MM-DD' y 'YYYY-MM-DD HH:mm[:ss]' (o con 'T') se interpretan como hora local (sin desfase de día).
+// Un ISO con zona ('Z' o '+hh:mm') se delega en Date. Devuelve null si no es interpretable.
+function parseDateValue(value: string): Date | null {
+  const text = value.trim();
+  const local = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?$/.exec(
+    text,
+  );
+  let date: Date;
+  if (local) {
+    const [, y, m, d, hh, mm, ss] = local;
+    date = new Date(
+      Number(y),
+      Number(m) - 1,
+      Number(d),
+      Number(hh ?? 0),
+      Number(mm ?? 0),
+      Number(ss ?? 0),
+    );
+  } else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(text)) {
+    date = new Date(text);
+  } else {
+    return null;
+  }
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Solo fecha, numérica según idioma (es → 28/11/2026, en-US → 11/28/2026).
+export function formatDate(value: string | null | undefined, locale: string): string {
+  if (!value) return EMPTY_DATE;
+  const date = parseDateValue(value);
+  if (!date) return value;
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+}
+
+// Fecha numérica + hora HH:mm (es → 28/11/2026 10:30, en-US → 11/28/2026, 10:30 AM).
+export function formatDateTime(value: string | null | undefined, locale: string): string {
+  if (!value) return EMPTY_DATE;
+  const date = parseDateValue(value);
+  if (!date) return value;
+  const text = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+  // Intl en es añade una coma entre fecha y hora (28/11/2026, 10:30); se usa solo un espacio.
+  return locale.toLowerCase().startsWith('es') ? text.replace(', ', ' ') : text;
+}

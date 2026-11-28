@@ -136,6 +136,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useLocaleStore } from '@/stores/locale';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDateTime } from '@/utils/date';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import AvatarUploader from '@/components/common/AvatarUploader.vue';
@@ -167,10 +168,7 @@ const formattedLastLogin = computed(() => {
   if (!value) {
     return t('profile.lastLoginNever');
   }
-  return new Intl.DateTimeFormat(localeStore.current, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
+  return formatDateTime(value, localeStore.current);
 });
 
 function resetForm() {

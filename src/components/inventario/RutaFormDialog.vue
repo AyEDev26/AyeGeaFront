@@ -264,7 +264,7 @@
               <q-item-section>
                 {{
                   t('inventarioRutas.form.consumoItem', {
-                    fecha: formatDateTime(consumo.fecha),
+                    fecha: formatDateTime(consumo.fecha, locale),
                     kms: consumo.kms,
                     unidad,
                     litros: consumo.litros,
@@ -324,7 +324,7 @@ import { useElemsInventarioStore } from '@/stores/elemsInventario';
 import { useRutasStore, type Ruta, type RutaConsumo, type RutaForm } from '@/stores/rutas';
 import { useUsersStore, type UserSelectorOption } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
-import { fromDateTimeInput, nowLocalDateTime, toDateTimeInput } from '@/utils/date';
+import { formatDateTime, fromDateTimeInput, nowLocalDateTime, toDateTimeInput } from '@/utils/date';
 import GlassCard from '@/components/common/GlassCard.vue';
 import ConsumoFormDialog from '@/components/inventario/ConsumoFormDialog.vue';
 
@@ -462,13 +462,6 @@ const kmsHorasFinalRules = [
 // `clearable` deja el campo en null o en '' según el navegador.
 function toNumberOrNull(value: number | string | null): number | null {
   return value === null || value === '' ? null : Number(value);
-}
-
-function formatDateTime(value: string): string {
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' });
 }
 
 function resetForm() {

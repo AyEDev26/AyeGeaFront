@@ -61,9 +61,9 @@
                 text-color="white"
                 :title="cell.row.caducado ? t('documentos.expired') : undefined"
               >
-                {{ formatDate(cell.row.fechaCaducidad) }}
+                {{ formatDate(cell.row.fechaCaducidad, locale) }}
               </q-chip>
-              <template v-else>{{ formatDate(cell.row.fechaCaducidad) }}</template>
+              <template v-else>{{ formatDate(cell.row.fechaCaducidad, locale) }}</template>
             </q-td>
           </template>
 
@@ -108,9 +108,9 @@ import { useI18n } from 'vue-i18n';
 import { useDocumentosStore, type Documento } from '@/stores/documentos';
 import { useAuthStore } from '@/stores/auth';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDate } from '@/utils/date';
 import GlassCard from '@/components/common/GlassCard.vue';
 
-const EMPTY = '—';
 const DEFAULT_PER_PAGE = 10;
 
 const props = defineProps<{
@@ -140,12 +140,6 @@ const pagination = ref({
 // Contador de petición: una respuesta tardía se descarta si ya se lanzó otra
 // (paginación rápida) o si el diálogo apunta a otro id.
 let requestSeq = 0;
-
-function formatDate(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale.value);
-}
 
 const columns = computed<QTableColumn<Documento>[]>(() => [
   {

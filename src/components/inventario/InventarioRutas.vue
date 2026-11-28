@@ -184,6 +184,7 @@ import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useAuthStore } from '@/stores/auth';
 import { useRutasStore, type Ruta, type RutasOrden } from '@/stores/rutas';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { formatDateTime } from '@/utils/date';
 import RutaTerminarDialog from '@/components/inventario/RutaTerminarDialog.vue';
 import RutaFormDialog from '@/components/inventario/RutaFormDialog.vue';
 
@@ -262,13 +263,6 @@ const SORTABLE: RutasOrden[] = [
   'kms_horas_final',
 ];
 
-function formatDateTime(value: string | null): string {
-  if (!value) return EMPTY;
-  const date = new Date(value.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' });
-}
-
 function formatNumber(value: number | null): string {
   return value == null ? EMPTY : new Intl.NumberFormat(locale.value).format(value);
 }
@@ -295,14 +289,14 @@ const columns = computed<QTableColumn<Ruta>[]>(() => {
     {
       name: 'fecha_inicio',
       label: t('inventarioRutas.columns.fechaInicio'),
-      field: (row) => formatDateTime(row.fechaInicio),
+      field: (row) => formatDateTime(row.fechaInicio, locale.value),
       align: 'left',
       sortable: true,
     },
     {
       name: 'fecha_final',
       label: t('inventarioRutas.columns.fechaFinal'),
-      field: (row) => formatDateTime(row.fechaFinal),
+      field: (row) => formatDateTime(row.fechaFinal, locale.value),
       align: 'left',
       sortable: true,
     },
@@ -453,7 +447,9 @@ async function openTerminar(row: Ruta) {
 function onDeleteConfirm(row: Ruta) {
   $q.dialog({
     title: t('inventarioRutas.deleteDialogTitle'),
-    message: t('inventarioRutas.deleteDialogMessage', { fecha: formatDateTime(row.fechaInicio) }),
+    message: t('inventarioRutas.deleteDialogMessage', {
+      fecha: formatDateTime(row.fechaInicio, locale.value),
+    }),
     cancel: true,
     persistent: true,
   }).onOk(() => {

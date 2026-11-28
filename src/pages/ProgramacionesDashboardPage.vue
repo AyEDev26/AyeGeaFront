@@ -11,19 +11,6 @@
           </div>
         </div>
         <div class="row items-center q-gutter-x-sm">
-          <q-btn-toggle
-            v-model="vista"
-            no-caps
-            unelevated
-            dense
-            toggle-color="primary"
-            color="white"
-            text-color="primary"
-            class="vista-toggle"
-            :aria-label="t('programacionesDashboard.aria.vista')"
-            :options="vistaOptions"
-            @update:model-value="onVistaChange"
-          />
           <q-btn
             flat
             no-caps
@@ -132,9 +119,7 @@
               clearable
               class="elegant-input"
               :label="t('programacionesDashboard.filters.search')"
-              :hint="
-                vista === 'lista' ? t('programacionesDashboard.filters.searchHint') : undefined
-              "
+              :hint="t('programacionesDashboard.filters.searchHint')"
             >
               <template #prepend><q-icon name="search" /></template>
             </q-input>
@@ -152,249 +137,196 @@
             />
           </div>
         </div>
-
-        <div v-if="vista === 'agrupada' && visibleGroups.length" class="row q-gutter-x-sm q-mb-sm">
-          <q-btn
-            flat
-            no-caps
-            dense
-            color="primary"
-            icon="unfold_more"
-            class="px-md"
-            :label="t('programacionesDashboard.agrupada.expandAll')"
-            @click="agrupadasRef?.expandAll()"
-          />
-          <q-btn
-            flat
-            no-caps
-            dense
-            color="primary"
-            icon="unfold_less"
-            class="px-md"
-            :label="t('programacionesDashboard.agrupada.collapseAll')"
-            @click="agrupadasRef?.collapseAll()"
-          />
-        </div>
       </div>
 
-      <template v-if="vista === 'lista'">
-        <div v-if="errorMessage" class="column items-center q-gutter-y-sm q-py-md">
-          <div class="text-red-9 text-center">{{ errorMessage }}</div>
-          <q-btn
-            flat
-            no-caps
-            color="primary"
-            icon="refresh"
-            :label="t('programacionesDashboard.retry')"
-            @click="reload"
-          />
-        </div>
-
-        <q-table
-          v-else
-          ref="tableRef"
-          v-model:pagination="pagination"
+      <div v-if="errorMessage" class="column items-center q-gutter-y-sm q-py-md">
+        <div class="text-red-9 text-center">{{ errorMessage }}</div>
+        <q-btn
           flat
-          bordered
-          dense
-          class="elegant-table sticky-header-table"
-          :style="tableStyle"
-          :rows="visibleRows"
-          :columns="columns"
-          row-key="id"
-          :grid="$q.screen.lt.sm"
-          :hide-header="$q.screen.lt.sm"
-          :rows-per-page-options="[15, 25, 50, 100]"
-          :no-data-label="t('programacionesDashboard.empty')"
-          v-bind="loadingAttrs"
-          @request="onRequest"
-        >
-          <template #body-cell-elemento="cell">
-            <q-td :props="cell">
-              <q-icon :name="tipoIcon(cell.row)" size="xs" color="blue-grey-6" class="q-mr-xs" />
-              <router-link
-                v-if="fichaLink(cell.row)"
-                :to="fichaLink(cell.row)!"
-                class="text-weight-medium text-teal-9 elemento-link"
-              >
-                {{ cell.row.elemInventario?.nombre }}
-              </router-link>
-              <span v-else class="text-weight-medium">
-                {{ cell.row.elemInventario?.nombre ?? EMPTY }}
-              </span>
-            </q-td>
-          </template>
-
-          <template #body-cell-tarea="cell">
-            <q-td :props="cell">
-              <div class="text-weight-medium">{{ cell.row.tipoTarea?.nombre ?? EMPTY }}</div>
-              <div v-if="cell.row.descripcion" class="text-caption text-grey-7">
-                {{ cell.row.descripcion }}
-              </div>
-            </q-td>
-          </template>
-
-          <template #body-cell-origen="cell">
-            <q-td :props="cell">
-              <q-chip
-                square
-                dense
-                class="q-ma-none"
-                :color="origenColor(cell.row.origen)"
-                text-color="white"
-              >
-                {{ t(`inventarioProgramaciones.origen.${cell.row.origen}`) }}
-              </q-chip>
-            </q-td>
-          </template>
-
-          <template #body-cell-proxima="cell">
-            <q-td :props="cell">
-              <div>{{ formatDate(cell.row.proximaFecha) }}</div>
-              <div class="text-caption text-grey-7">
-                {{ formatMedida(cell.row.proximoKm, cell.row.proximasHoras) }}
-              </div>
-            </q-td>
-          </template>
-
-          <template #body-cell-restante="cell">
-            <q-td :props="cell">
-              <template v-if="restante(cell.row)">
-                <span
-                  class="text-caption"
-                  :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
-                >
-                  {{ restante(cell.row)!.text }}
-                </span>
-              </template>
-              <span v-else class="text-grey-6">{{ EMPTY }}</span>
-            </q-td>
-          </template>
-
-          <template #body-cell-estado="cell">
-            <q-td :props="cell">
-              <q-chip
-                square
-                class="q-ma-none text-weight-medium"
-                :color="estadoColor(cell.row.estadoId)"
-                text-color="white"
-                :icon="estadoIcon(cell.row.estadoId)"
-              >
-                {{ estadoLabel(cell.row.estadoId) }}
-              </q-chip>
-            </q-td>
-          </template>
-
-          <template #item="cell">
-            <div class="col-12 q-pa-xs">
-              <q-card flat bordered class="elegant-card">
-                <q-card-section class="q-pb-sm">
-                  <div class="row items-center no-wrap justify-between q-gutter-x-sm">
-                    <div class="ellipsis">
-                      <q-icon
-                        :name="tipoIcon(cell.row)"
-                        size="xs"
-                        color="blue-grey-6"
-                        class="q-mr-xs"
-                      />
-                      <router-link
-                        v-if="fichaLink(cell.row)"
-                        :to="fichaLink(cell.row)!"
-                        class="text-weight-bold text-teal-9 elemento-link"
-                      >
-                        {{ cell.row.elemInventario?.nombre }}
-                      </router-link>
-                      <span v-else class="text-weight-bold">
-                        {{ cell.row.elemInventario?.nombre ?? EMPTY }}
-                      </span>
-                    </div>
-                    <q-chip
-                      square
-                      dense
-                      class="q-ma-none text-weight-medium"
-                      :color="estadoColor(cell.row.estadoId)"
-                      text-color="white"
-                      :icon="estadoIcon(cell.row.estadoId)"
-                    >
-                      {{ estadoLabel(cell.row.estadoId) }}
-                    </q-chip>
-                  </div>
-                  <div class="q-mt-sm text-weight-medium">
-                    {{ cell.row.tipoTarea?.nombre ?? EMPTY }}
-                  </div>
-                  <div v-if="cell.row.descripcion" class="text-caption text-grey-7">
-                    {{ cell.row.descripcion }}
-                  </div>
-                  <div class="row items-center q-gutter-x-sm q-mt-sm">
-                    <q-chip
-                      square
-                      dense
-                      class="q-ma-none"
-                      :color="origenColor(cell.row.origen)"
-                      text-color="white"
-                    >
-                      {{ t(`inventarioProgramaciones.origen.${cell.row.origen}`) }}
-                    </q-chip>
-                    <span class="text-caption">
-                      {{ t('programacionesDashboard.columns.proxima') }}:
-                      {{ formatDate(cell.row.proximaFecha) }}
-                      <template v-if="formatMedida(cell.row.proximoKm, cell.row.proximasHoras)">
-                        · {{ formatMedida(cell.row.proximoKm, cell.row.proximasHoras) }}
-                      </template>
-                    </span>
-                  </div>
-                  <div v-if="restante(cell.row)" class="q-mt-xs">
-                    <span
-                      class="text-caption"
-                      :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
-                    >
-                      {{ t('programacionesDashboard.columns.restante') }}:
-                      {{ restante(cell.row)!.text }}
-                    </span>
-                  </div>
-                </q-card-section>
-              </q-card>
-            </div>
-          </template>
-        </q-table>
-      </template>
-
-      <div v-else ref="listRef" class="grupos-scroll" :style="tableStyle">
-        <div v-if="groupError" class="column items-center q-gutter-y-sm q-py-md">
-          <div class="text-red-9 text-center">{{ groupError }}</div>
-          <q-btn
-            flat
-            no-caps
-            color="primary"
-            icon="refresh"
-            :label="t('programacionesDashboard.retry')"
-            @click="loadAll"
-          />
-        </div>
-        <div v-else-if="groupLoading" class="column q-gutter-y-sm">
-          <q-skeleton v-for="n in 5" :key="n" type="rect" height="56px" />
-        </div>
-        <div v-else-if="visibleGroups.length === 0" class="text-center text-grey-7 q-py-lg">
-          {{ t('programacionesDashboard.agrupada.empty') }}
-        </div>
-        <ProgramacionesAgrupadas
-          v-else
-          ref="agrupadasRef"
-          :groups="visibleGroups"
-          :can-open-ficha="canOpenFicha"
+          no-caps
+          color="primary"
+          icon="refresh"
+          :label="t('programacionesDashboard.retry')"
+          @click="reload"
         />
       </div>
+
+      <q-table
+        v-else
+        ref="tableRef"
+        v-model:pagination="pagination"
+        flat
+        bordered
+        dense
+        class="elegant-table sticky-header-table"
+        :style="tableStyle"
+        :rows="visibleRows"
+        :columns="columns"
+        row-key="id"
+        :grid="$q.screen.lt.sm"
+        :hide-header="$q.screen.lt.sm"
+        :rows-per-page-options="[15, 25, 50, 100]"
+        :no-data-label="t('programacionesDashboard.empty')"
+        v-bind="loadingAttrs"
+      >
+        <template #body-cell-elemento="cell">
+          <q-td :props="cell">
+            <q-icon :name="tipoIcon(cell.row)" size="xs" color="blue-grey-6" class="q-mr-xs" />
+            <router-link
+              v-if="fichaLink(cell.row)"
+              :to="fichaLink(cell.row)!"
+              class="text-weight-medium text-teal-9 elemento-link"
+            >
+              {{ cell.row.elemInventario?.nombre }}
+            </router-link>
+            <span v-else class="text-weight-medium">
+              {{ cell.row.elemInventario?.nombre ?? EMPTY }}
+            </span>
+          </q-td>
+        </template>
+
+        <template #body-cell-tarea="cell">
+          <q-td :props="cell">
+            <div class="text-weight-medium">{{ cell.row.tipoTarea?.nombre ?? EMPTY }}</div>
+            <div v-if="cell.row.descripcion" class="text-caption text-grey-7">
+              {{ cell.row.descripcion }}
+            </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-origen="cell">
+          <q-td :props="cell">
+            <q-chip
+              square
+              dense
+              class="q-ma-none"
+              :color="origenColor(cell.row.origen)"
+              text-color="white"
+            >
+              {{ t(`inventarioProgramaciones.origen.${cell.row.origen}`) }}
+            </q-chip>
+          </q-td>
+        </template>
+
+        <template #body-cell-proxima="cell">
+          <q-td :props="cell">
+            <div>{{ formatDate(cell.row.proximaFecha, locale) }}</div>
+            <div class="text-caption text-grey-7">
+              {{ formatMedida(cell.row.proximoKm, cell.row.proximasHoras) }}
+            </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-restante="cell">
+          <q-td :props="cell">
+            <template v-if="restante(cell.row)">
+              <span
+                class="text-caption"
+                :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
+              >
+                {{ restante(cell.row)!.text }}
+              </span>
+            </template>
+            <span v-else class="text-grey-6">{{ EMPTY }}</span>
+          </q-td>
+        </template>
+
+        <template #body-cell-estado="cell">
+          <q-td :props="cell">
+            <q-chip
+              square
+              class="q-ma-none text-weight-medium"
+              :color="estadoColor(cell.row.estadoId)"
+              text-color="white"
+              :icon="estadoIcon(cell.row.estadoId)"
+            >
+              {{ estadoLabel(cell.row.estadoId) }}
+            </q-chip>
+          </q-td>
+        </template>
+
+        <template #item="cell">
+          <div class="col-12 q-pa-xs">
+            <q-card flat bordered class="elegant-card">
+              <q-card-section class="q-pb-sm">
+                <div class="row items-center no-wrap justify-between q-gutter-x-sm">
+                  <div class="ellipsis">
+                    <q-icon
+                      :name="tipoIcon(cell.row)"
+                      size="xs"
+                      color="blue-grey-6"
+                      class="q-mr-xs"
+                    />
+                    <router-link
+                      v-if="fichaLink(cell.row)"
+                      :to="fichaLink(cell.row)!"
+                      class="text-weight-bold text-teal-9 elemento-link"
+                    >
+                      {{ cell.row.elemInventario?.nombre }}
+                    </router-link>
+                    <span v-else class="text-weight-bold">
+                      {{ cell.row.elemInventario?.nombre ?? EMPTY }}
+                    </span>
+                  </div>
+                  <q-chip
+                    square
+                    dense
+                    class="q-ma-none text-weight-medium"
+                    :color="estadoColor(cell.row.estadoId)"
+                    text-color="white"
+                    :icon="estadoIcon(cell.row.estadoId)"
+                  >
+                    {{ estadoLabel(cell.row.estadoId) }}
+                  </q-chip>
+                </div>
+                <div class="q-mt-sm text-weight-medium">
+                  {{ cell.row.tipoTarea?.nombre ?? EMPTY }}
+                </div>
+                <div v-if="cell.row.descripcion" class="text-caption text-grey-7">
+                  {{ cell.row.descripcion }}
+                </div>
+                <div class="row items-center q-gutter-x-sm q-mt-sm">
+                  <q-chip
+                    square
+                    dense
+                    class="q-ma-none"
+                    :color="origenColor(cell.row.origen)"
+                    text-color="white"
+                  >
+                    {{ t(`inventarioProgramaciones.origen.${cell.row.origen}`) }}
+                  </q-chip>
+                  <span class="text-caption">
+                    {{ t('programacionesDashboard.columns.proxima') }}:
+                    {{ formatDate(cell.row.proximaFecha, locale) }}
+                    <template v-if="formatMedida(cell.row.proximoKm, cell.row.proximasHoras)">
+                      · {{ formatMedida(cell.row.proximoKm, cell.row.proximasHoras) }}
+                    </template>
+                  </span>
+                </div>
+                <div v-if="restante(cell.row)" class="q-mt-xs">
+                  <span
+                    class="text-caption"
+                    :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
+                  >
+                    {{ t('programacionesDashboard.columns.restante') }}:
+                    {{ restante(cell.row)!.text }}
+                  </span>
+                </div>
+              </q-card-section>
+            </q-card>
+          </div>
+        </template>
+      </q-table>
     </GlassCard>
   </AdminPageWrapper>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
-import ProgramacionesAgrupadas from '@/components/inventario/ProgramacionesAgrupadas.vue';
 import { useDelayedLoading } from '@/composables/useDelayedLoading';
 import { useDelegacionesStore } from '@/stores/delegaciones';
 import {
@@ -406,17 +338,17 @@ import {
 } from '@/stores/mantenimientoProgramaciones';
 import { useAuthStore } from '@/stores/auth';
 import { getApiErrorMessage } from '@/utils/api-error';
-import { groupProgramaciones } from '@/utils/programaciones-agrupadas';
+import { formatDate } from '@/utils/date';
 import {
   EMPTY,
   estadoColor,
   estadoIcon,
   estadoLabel as estadoLabelBase,
   fichaLink as fichaLinkBase,
-  formatDate as formatDateBase,
   formatMedida as formatMedidaBase,
   origenColor,
   restante as restanteBase,
+  sortProgramacionesPorElemento,
   tipoIcon,
 } from '@/utils/programaciones-presentacion';
 
@@ -454,34 +386,7 @@ const kpis = ref<Record<KpiKey, number | null>>({ vencidas: null, proximas: null
 const kpiLoading = ref(false);
 let kpiSeq = 0;
 
-const search = ref(''); // solo cliente: en Lista, sobre la página cargada; en Agrupada, sobre todos
-
-// Vista Lista | Agrupada, recordada en la sesión del navegador (SPEC 67).
-type Vista = 'lista' | 'agrupada';
-const VISTA_KEY = 'programaciones-dashboard:vista';
-
-function readVista(): Vista {
-  try {
-    return sessionStorage.getItem(VISTA_KEY) === 'agrupada' ? 'agrupada' : 'lista';
-  } catch {
-    return 'lista';
-  }
-}
-
-const vista = ref<Vista>(readVista());
-const vistaOptions = computed(() => [
-  { label: t('programacionesDashboard.vista.lista'), value: 'lista' },
-  { label: t('programacionesDashboard.vista.agrupada'), value: 'agrupada' },
-]);
-
-// Vista agrupada: todas las filas en cliente, sin tocar la tabla ni los KPIs.
-const allRows = ref<Programacion[]>([]);
-const groupLoading = ref(false);
-const groupError = ref<string | null>(null);
-let groupSeq = 0;
-// La Lista no se recarga al volver a ella, salvo que los filtros hayan cambiado mientras tanto.
-let listaStale = false;
-const agrupadasRef = ref<InstanceType<typeof ProgramacionesAgrupadas> | null>(null);
+const search = ref(''); // solo cliente: filtra todas las filas cargadas, sin peticiones
 
 // El dashboard guarda sus propios datos: no toca items/meta del store (pestaña del elemento).
 const rows = ref<Programacion[]>([]);
@@ -489,8 +394,13 @@ const errorMessage = ref<string | null>(null);
 const loading = ref(false);
 let requestSeq = 0;
 
-// Sin ordenación por cabecera: el backend ordena por estado y próxima fecha.
-const pagination = ref({ page: 1, rowsPerPage: 15, rowsNumber: 0 });
+// Orden fijo por elemento (sin cabeceras ordenables) y paginación en cliente.
+const pagination = ref({ page: 1, rowsPerPage: 15 });
+// Al buscar se vuelve a la primera página.
+watch(search, () => {
+  pagination.value.page = 1;
+});
+
 const loadingAttrs = useDelayedLoading(() => loading.value);
 
 const delegacionOptions = ref<{ label: string; value: number }[]>([]);
@@ -562,21 +472,16 @@ const hasFilters = computed(
     !filters.activa,
 );
 
-// Buscador por nombre del elemento: solo sobre las filas de la página cargada.
+// Todas las filas cargadas, ordenadas por elemento en cliente (la API no admite orden).
+const sortedRows = computed(() => sortProgramacionesPorElemento(rows.value, locale.value));
+
+// Buscador por nombre del elemento: sobre todas las filas cargadas, no solo la página visible.
 const visibleRows = computed(() => {
   const term = (search.value ?? '').trim().toLocaleLowerCase(locale.value);
-  if (!term) return rows.value;
-  return rows.value.filter((row) =>
+  if (!term) return sortedRows.value;
+  return sortedRows.value.filter((row) =>
     (row.elemInventario?.nombre ?? '').toLocaleLowerCase(locale.value).includes(term),
   );
-});
-
-// Buscador en la vista agrupada: sobre todos los grupos cargados, sin peticiones.
-const visibleGroups = computed(() => {
-  const groups = groupProgramaciones(allRows.value, locale.value);
-  const term = (search.value ?? '').trim().toLocaleLowerCase(locale.value);
-  if (!term) return groups;
-  return groups.filter((g) => g.nombre.toLocaleLowerCase(locale.value).includes(term));
 });
 
 const columns = computed<QTableColumn<Programacion>[]>(() => [
@@ -618,48 +523,18 @@ const columns = computed<QTableColumn<Programacion>[]>(() => [
   },
 ]);
 
-// Helpers de presentación compartidos con las tarjetas agrupadas (SPEC 67); aquí solo
-// se enlazan con el idioma activo y el permiso de ficha.
-const formatDate = (value: string | null) => formatDateBase(value, locale.value);
+// Helpers de presentación compartidos; aquí solo se enlazan con el idioma activo y el permiso de ficha.
 const formatMedida = (km: number | null, horas: string | null) =>
   formatMedidaBase(km, horas, locale.value, t);
 const fichaLink = (row: Programacion) => fichaLinkBase(row, canOpenFicha.value);
 const estadoLabel = (id: ProgramacionEstadoId) => estadoLabelBase(id, t);
 const restante = (row: Programacion) => restanteBase(row, t);
 
-async function load(page: number, perPage: number) {
+// Carga todas las programaciones (sin paginar en servidor) y vuelve a la página 1.
+async function load() {
   const seq = ++requestSeq;
-  listaStale = false;
   loading.value = true;
   errorMessage.value = null;
-  try {
-    const result = await store.listProgramaciones({
-      page,
-      perPage,
-      activa: filters.activa,
-      ...(filters.estadoIds.length > 0 ? { estadoIds: filters.estadoIds } : {}),
-      ...(filters.origen !== 'all' ? { origen: filters.origen } : {}),
-      ...(filters.delegacionId != null ? { delegacionId: filters.delegacionId } : {}),
-    });
-    if (seq !== requestSeq) return;
-    rows.value = result.items;
-    pagination.value = {
-      page: result.meta.currentPage,
-      rowsPerPage: result.meta.perPage,
-      rowsNumber: result.meta.total,
-    };
-  } catch (error) {
-    if (seq !== requestSeq) return;
-    errorMessage.value = getApiErrorMessage(error, t('programacionesDashboard.fetchError'));
-  } finally {
-    if (seq === requestSeq) loading.value = false;
-  }
-}
-
-async function loadAll() {
-  const seq = ++groupSeq;
-  groupLoading.value = true;
-  groupError.value = null;
   try {
     const result = await store.listAllProgramaciones({
       activa: filters.activa,
@@ -667,35 +542,16 @@ async function loadAll() {
       ...(filters.origen !== 'all' ? { origen: filters.origen } : {}),
       ...(filters.delegacionId != null ? { delegacionId: filters.delegacionId } : {}),
     });
-    if (seq !== groupSeq) return;
-    allRows.value = result;
+    if (seq !== requestSeq) return;
+    rows.value = result;
+    pagination.value.page = 1;
   } catch (error) {
-    if (seq !== groupSeq) return;
-    allRows.value = [];
-    groupError.value = getApiErrorMessage(error, t('programacionesDashboard.fetchError'));
+    if (seq !== requestSeq) return;
+    rows.value = [];
+    errorMessage.value = getApiErrorMessage(error, t('programacionesDashboard.fetchError'));
   } finally {
-    if (seq === groupSeq) groupLoading.value = false;
+    if (seq === requestSeq) loading.value = false;
   }
-}
-
-// Recarga la vista activa; la otra se marca como desactualizada si hace falta.
-function loadActive(page = 1) {
-  if (vista.value === 'agrupada') {
-    listaStale = true;
-    return loadAll();
-  }
-  return load(page, pagination.value.rowsPerPage);
-}
-
-function onVistaChange() {
-  try {
-    sessionStorage.setItem(VISTA_KEY, vista.value);
-  } catch {
-    // sessionStorage no disponible: la elección solo dura mientras la página siga abierta.
-  }
-  void nextTick(updateTableHeight);
-  if (vista.value === 'agrupada') return loadAll();
-  if (listaStale) return load(1, pagination.value.rowsPerPage);
 }
 
 // Contadores por estado: `meta.total` de una petición per_page=1 por estado. Respetan origen,
@@ -726,7 +582,7 @@ async function loadKpis() {
 
 function reload() {
   void loadKpis();
-  return loadActive(pagination.value.page);
+  return load();
 }
 
 function isKpiActive(estadoId: number): boolean {
@@ -739,19 +595,14 @@ function onKpiClick(estadoId: number) {
   return onEstadoChange();
 }
 
-function onRequest(requestProps: { pagination: { page: number; rowsPerPage: number } }) {
-  const { page, rowsPerPage } = requestProps.pagination;
-  return load(page, rowsPerPage);
-}
-
 // Cambiar cualquier filtro vuelve a la página 1. El estado no afecta a los KPIs.
 function onEstadoChange() {
-  return loadActive();
+  return load();
 }
 
 function onFilterChange() {
   void loadKpis();
-  return loadActive();
+  return load();
 }
 
 function clearFilters() {
@@ -761,7 +612,7 @@ function clearFilters() {
   filters.activa = true;
   search.value = '';
   void loadKpis();
-  return loadActive();
+  return load();
 }
 
 async function loadDelegaciones() {
@@ -786,7 +637,6 @@ const TABLE_MIN_HEIGHT = 320;
 const TABLE_BOTTOM_GAP = 48; // padding de la tarjeta + margen inferior de la página
 const topRef = ref<HTMLElement | null>(null);
 const tableRef = ref<{ $el: HTMLElement } | null>(null);
-const listRef = ref<HTMLElement | null>(null);
 const tableHeight = ref<number | null>(null);
 let resizeObserver: ResizeObserver | undefined;
 
@@ -795,10 +645,7 @@ const tableStyle = computed(() =>
 );
 
 function updateTableHeight() {
-  const el =
-    vista.value === 'agrupada'
-      ? listRef.value
-      : (tableRef.value?.$el ?? topRef.value?.nextElementSibling);
+  const el = tableRef.value?.$el ?? topRef.value?.nextElementSibling;
   if (!(el instanceof HTMLElement)) return;
   // Posición absoluta de la tabla, independiente del scroll actual y de su propio alto.
   const top = el.getBoundingClientRect().top + window.scrollY;
@@ -818,12 +665,7 @@ onMounted(() => {
   }
   void loadDelegaciones();
   void loadKpis();
-  if (vista.value === 'agrupada') {
-    listaStale = true;
-    void loadAll();
-  } else {
-    void load(1, pagination.value.rowsPerPage);
-  }
+  void load();
 });
 
 onBeforeUnmount(() => {
@@ -838,10 +680,6 @@ onBeforeUnmount(() => {
   position: sticky;
   z-index: 1;
   top: 0;
-}
-
-.grupos-scroll {
-  overflow-y: auto;
 }
 
 .elemento-link {

@@ -249,7 +249,7 @@ export const useMantenimientoProgramacionesStore = defineStore(
       };
     }
 
-    // Carga todas las páginas sin tocar `items` / `meta` (vista agrupada, SPEC 67).
+    // Carga todas las páginas sin tocar `items` / `meta` (dashboard de programaciones).
     // Página 1 con per_page=100 y el resto en paralelo; orden del backend y
     // deduplicado por id. Si falla cualquier página, rechaza (sin datos parciales).
     async function listAllProgramaciones(
