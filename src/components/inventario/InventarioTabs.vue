@@ -120,7 +120,6 @@ type CarpetaKey =
   | 'documentos'
   | 'polizas'
   | 'rutas'
-  | 'personas'
   | 'equipos'
   | 'manuales'
   | 'plantillas';
@@ -242,12 +241,6 @@ const RUTAS: CarpetaConfig = {
   kind: 'rutas',
   icon: 'route',
 };
-const PERSONAS: CarpetaConfig = {
-  key: 'personas',
-  kind: 'table',
-  icon: 'group',
-  columns: col('persona', 'rol', 'fecha', 'estado'),
-};
 const EQUIPOS: CarpetaConfig = {
   key: 'equipos',
   kind: 'table',
@@ -277,7 +270,6 @@ const VEHICULOS: CarpetaConfig[] = [
   DOCUMENTOS,
   POLIZAS,
   RUTAS,
-  PERSONAS,
   EQUIPOS,
 ];
 
