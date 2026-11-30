@@ -1163,6 +1163,7 @@ export default {
       daysAgo: 'hace {count} días | hace {count} día | hace {count} días',
       remaining: 'faltan {value} {unit}',
       exceeded: 'excedido en {value} {unit}',
+      dueNow: 'vence ya',
     },
     form: {
       createTitle: 'Añadir programación',

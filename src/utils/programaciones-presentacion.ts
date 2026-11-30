@@ -6,7 +6,6 @@ import {
   type ProgramacionEstadoId,
   type ProgramacionOrigen,
 } from '@/stores/mantenimientoProgramaciones';
-import { diasRestantes } from '@/utils/programaciones-restantes';
 
 // Helpers de presentación de la tabla del dashboard (SPEC 66). Los que necesitan textos
 // reciben `t` / `locale` como parámetros.
@@ -93,19 +92,13 @@ export function origenColor(value: ProgramacionOrigen): string {
   return 'blue-grey-7';
 }
 
-// Solo días (la lista no trae las lecturas actuales de km/horas del elemento).
-// Solo filas activas en estados Al día / Próximo / Vencido con fecha próxima.
+// Solo días, tal como los devuelve la API (`null` si no aplican, p. ej. en completadas y
+// suspendidas): aquí no se recalcula nada. Km y horas restantes no se muestran en el dashboard.
 export function restante(
   row: Programacion,
   t: ComposerTranslation,
 ): { text: string; negative: boolean } | null {
-  const showable =
-    row.activa &&
-    (row.estadoId === PROGRAMACION_ESTADO.AL_DIA ||
-      row.estadoId === PROGRAMACION_ESTADO.PROXIMO ||
-      row.estadoId === PROGRAMACION_ESTADO.VENCIDO);
-  if (!showable) return null;
-  const dias = diasRestantes(row.proximaFecha);
+  const dias = row.diasRestantes;
   if (dias === null) return null;
   let text: string;
   if (dias === 0) text = t('inventarioProgramaciones.restante.today');

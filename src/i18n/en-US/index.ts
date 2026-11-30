@@ -1161,6 +1161,7 @@ export default {
       daysAgo: '{count} days ago | {count} day ago | {count} days ago',
       remaining: '{value} {unit} left',
       exceeded: 'exceeded by {value} {unit}',
+      dueNow: 'due now',
     },
     form: {
       createTitle: 'Add schedule',

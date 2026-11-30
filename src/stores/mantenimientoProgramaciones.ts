@@ -60,6 +60,9 @@ export interface Programacion {
   activa: boolean;
   fechaDesactivacion: string | null;
   motivoDesactivacion: string | null;
+  diasRestantes: number | null;
+  kmsRestantes: number | null;
+  horasRestantes: number | null;
 }
 
 export interface ProgramacionForm {
@@ -112,6 +115,9 @@ interface ProgramacionResource {
   activa: boolean;
   fecha_desactivacion?: string | null;
   motivo_desactivacion?: string | null;
+  dias_restantes?: number | string | null;
+  kms_restantes?: number | string | null;
+  horas_restantes?: number | string | null;
 }
 
 interface RawPaginationMeta {
@@ -160,6 +166,9 @@ function mapProgramacion(r: ProgramacionResource): Programacion {
     activa: !!r.activa,
     fechaDesactivacion: r.fecha_desactivacion ?? null,
     motivoDesactivacion: r.motivo_desactivacion ?? null,
+    diasRestantes: toNumberOrNull(r.dias_restantes),
+    kmsRestantes: toNumberOrNull(r.kms_restantes),
+    horasRestantes: toNumberOrNull(r.horas_restantes),
   };
 }
 
