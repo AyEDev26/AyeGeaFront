@@ -153,7 +153,6 @@ import PlacaMatricula from '@/components/inventario/PlacaMatricula.vue';
 
 type CarpetaKey =
   | 'informacion'
-  | 'alertas'
   | 'programaciones'
   | 'intervenciones'
   | 'costes'
@@ -282,12 +281,6 @@ const costesLabels = ['compra', 'mantenimiento', 'total'].map(
 );
 
 const INFORMACION: CarpetaConfig = { key: 'informacion', kind: 'form', icon: 'info' };
-const ALERTAS: CarpetaConfig = {
-  key: 'alertas',
-  kind: 'table',
-  icon: 'notifications',
-  columns: col('fecha', 'tipo', 'descripcion', 'prioridad', 'estado'),
-};
 const PROGRAMACIONES: CarpetaConfig = {
   key: 'programaciones',
   kind: 'programaciones',
@@ -351,7 +344,6 @@ const PLANTILLAS: CarpetaConfig = {
 // Las rutas solo existen para vehículos: `elem_inventario_id` de las rutas es «solo vehículos».
 const VEHICULOS: CarpetaConfig[] = [
   INFORMACION,
-  ALERTAS,
   PROGRAMACIONES,
   INTERVENCIONES,
   COSTES_ELEM,
@@ -363,7 +355,6 @@ const VEHICULOS: CarpetaConfig[] = [
 
 const MAQUINARIA: CarpetaConfig[] = [
   INFORMACION,
-  ALERTAS,
   PROGRAMACIONES,
   INTERVENCIONES,
   COSTES_ELEM,
