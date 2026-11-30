@@ -156,7 +156,6 @@ type CarpetaKey =
   | 'intervenciones'
   | 'costes'
   | 'documentos'
-  | 'polizas'
   | 'rutas'
   | 'equipos'
   | 'manuales'
@@ -303,12 +302,6 @@ const DOCUMENTOS: CarpetaConfig = {
   kind: 'documentos',
   icon: 'description',
 };
-const POLIZAS: CarpetaConfig = {
-  key: 'polizas',
-  kind: 'table',
-  icon: 'verified_user',
-  columns: col('numero', 'aseguradora', 'vencimiento', 'importe', 'estado'),
-};
 const RUTAS: CarpetaConfig = {
   key: 'rutas',
   kind: 'rutas',
@@ -347,7 +340,6 @@ const VEHICULOS: CarpetaConfig[] = [
   INTERVENCIONES,
   COSTES_ELEM,
   DOCUMENTOS,
-  POLIZAS,
   RUTAS,
   EQUIPOS_VEHICULO,
 ];
@@ -358,7 +350,6 @@ const MAQUINARIA: CarpetaConfig[] = [
   INTERVENCIONES,
   COSTES_ELEM,
   DOCUMENTOS,
-  POLIZAS,
   EQUIPOS,
 ];
 
