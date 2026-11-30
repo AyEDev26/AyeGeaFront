@@ -219,13 +219,15 @@
 
         <template #body-cell-restante="cell">
           <q-td :props="cell">
-            <template v-if="restante(cell.row)">
-              <span
+            <template v-if="restanteLines(cell.row).length > 0">
+              <div
+                v-for="line in restanteLines(cell.row)"
+                :key="line.key"
                 class="text-caption"
-                :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
+                :class="line.negative ? 'text-red-9' : 'text-grey-7'"
               >
-                {{ restante(cell.row)!.text }}
-              </span>
+                {{ line.text }}
+              </div>
             </template>
             <span v-else class="text-grey-6">{{ EMPTY }}</span>
           </q-td>
@@ -303,14 +305,16 @@
                     </template>
                   </span>
                 </div>
-                <div v-if="restante(cell.row)" class="q-mt-xs">
-                  <span
-                    class="text-caption"
-                    :class="restante(cell.row)!.negative ? 'text-red-9' : 'text-grey-7'"
-                  >
+                <div v-if="restanteLines(cell.row).length > 0" class="q-mt-xs text-caption">
+                  <span class="text-grey-7">
                     {{ t('programacionesDashboard.columns.restante') }}:
-                    {{ restante(cell.row)!.text }}
                   </span>
+                  <template v-for="(line, i) in restanteLines(cell.row)" :key="line.key">
+                    <span v-if="i > 0" class="text-grey-7"> · </span>
+                    <span :class="line.negative ? 'text-red-9' : 'text-grey-7'">
+                      {{ line.text }}
+                    </span>
+                  </template>
                 </div>
               </q-card-section>
             </q-card>
@@ -347,7 +351,7 @@ import {
   fichaLink as fichaLinkBase,
   formatMedida as formatMedidaBase,
   origenColor,
-  restante as restanteBase,
+  restanteLines as restanteLinesBase,
   sortProgramacionesPorElemento,
   tipoIcon,
 } from '@/utils/programaciones-presentacion';
@@ -528,7 +532,7 @@ const formatMedida = (km: number | null, horas: string | null) =>
   formatMedidaBase(km, horas, locale.value, t);
 const fichaLink = (row: Programacion) => fichaLinkBase(row, canOpenFicha.value);
 const estadoLabel = (id: ProgramacionEstadoId) => estadoLabelBase(id, t);
-const restante = (row: Programacion) => restanteBase(row, t);
+const restanteLines = (row: Programacion) => restanteLinesBase(row, t, locale.value);
 
 // Carga todas las programaciones (sin paginar en servidor) y vuelve a la página 1.
 async function load() {

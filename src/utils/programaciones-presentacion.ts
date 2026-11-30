@@ -92,20 +92,64 @@ export function origenColor(value: ProgramacionOrigen): string {
   return 'blue-grey-7';
 }
 
-// Solo días, tal como los devuelve la API (`null` si no aplican, p. ej. en completadas y
-// suspendidas): aquí no se recalcula nada. Km y horas restantes no se muestran en el dashboard.
-export function restante(
+// Líneas de «restante» (SPEC 80): días, km y horas tal como los devuelve la API (`null` si no
+// aplican, p. ej. en completadas y suspendidas). Aquí no se recalcula nada.
+export interface RestanteLine {
+  key: 'dias' | 'km' | 'horas';
+  text: string;
+  negative: boolean;
+}
+
+function diasText(dias: number, t: ComposerTranslation): string {
+  if (dias === 0) return t('inventarioProgramaciones.restante.today');
+  if (dias === 1) return t('inventarioProgramaciones.restante.tomorrow');
+  if (dias > 1) return t('inventarioProgramaciones.restante.inDays', { count: dias }, dias);
+  return t('inventarioProgramaciones.restante.daysAgo', { count: -dias }, -dias);
+}
+
+function medidaText(
+  restante: number,
+  unit: 'km' | 'horas',
+  t: ComposerTranslation,
+  locale: string,
+): string {
+  if (restante === 0) return t('inventarioProgramaciones.restante.dueNow');
+  const value = new Intl.NumberFormat(locale).format(Math.abs(restante));
+  const key = restante < 0 ? 'exceeded' : 'remaining';
+  return t(`inventarioProgramaciones.restante.${key}`, {
+    value,
+    unit: t(`inventarioProgramaciones.units.${unit}`),
+  });
+}
+
+export function restanteLines(
   row: Programacion,
   t: ComposerTranslation,
-): { text: string; negative: boolean } | null {
-  const dias = row.diasRestantes;
-  if (dias === null) return null;
-  let text: string;
-  if (dias === 0) text = t('inventarioProgramaciones.restante.today');
-  else if (dias === 1) text = t('inventarioProgramaciones.restante.tomorrow');
-  else if (dias > 1) text = t('inventarioProgramaciones.restante.inDays', { count: dias }, dias);
-  else text = t('inventarioProgramaciones.restante.daysAgo', { count: -dias }, -dias);
-  return { text, negative: dias < 0 };
+  locale: string,
+): RestanteLine[] {
+  const lines: RestanteLine[] = [];
+  if (row.diasRestantes !== null) {
+    lines.push({
+      key: 'dias',
+      text: diasText(row.diasRestantes, t),
+      negative: row.diasRestantes < 0,
+    });
+  }
+  if (row.kmsRestantes !== null) {
+    lines.push({
+      key: 'km',
+      text: medidaText(row.kmsRestantes, 'km', t, locale),
+      negative: row.kmsRestantes <= 0,
+    });
+  }
+  if (row.horasRestantes !== null) {
+    lines.push({
+      key: 'horas',
+      text: medidaText(row.horasRestantes, 'horas', t, locale),
+      negative: row.horasRestantes <= 0,
+    });
+  }
+  return lines;
 }
 
 // Orden de estados dentro de un elemento: lo más urgente primero.

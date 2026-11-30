@@ -143,9 +143,9 @@
 
       <template #body-cell-restante="cell">
         <q-td :props="cell">
-          <template v-if="restanteLines(cell.row).length > 0">
+          <template v-if="restanteLines(cell.row, t, locale).length > 0">
             <div
-              v-for="line in restanteLines(cell.row)"
+              v-for="line in restanteLines(cell.row, t, locale)"
               :key="line.key"
               class="text-caption"
               :class="line.negative ? 'text-red-9' : 'text-grey-7'"
@@ -242,6 +242,7 @@ import {
 } from '@/stores/mantenimientoProgramaciones';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { formatDate } from '@/utils/date';
+import { restanteLines } from '@/utils/programaciones-presentacion';
 import ProgramacionFormDialog from '@/components/inventario/ProgramacionFormDialog.vue';
 
 const EMPTY = '—';
@@ -334,53 +335,6 @@ function formatMedida(km: number | null, horas: string | null): string {
     return `${nf.format(Number(horas))} ${t('inventarioProgramaciones.units.horas')}`;
   }
   return EMPTY;
-}
-
-interface RestanteLine {
-  key: string;
-  text: string;
-  negative: boolean;
-}
-
-function diasText(dias: number): string {
-  if (dias === 0) return t('inventarioProgramaciones.restante.today');
-  if (dias === 1) return t('inventarioProgramaciones.restante.tomorrow');
-  if (dias > 1) return t('inventarioProgramaciones.restante.inDays', { count: dias }, dias);
-  return t('inventarioProgramaciones.restante.daysAgo', { count: -dias }, -dias);
-}
-
-function medidaText(restante: number, unit: 'km' | 'horas'): string {
-  if (restante === 0) return t('inventarioProgramaciones.restante.dueNow');
-  const value = new Intl.NumberFormat(locale.value).format(Math.abs(restante));
-  const key = restante < 0 ? 'exceeded' : 'remaining';
-  return t(`inventarioProgramaciones.restante.${key}`, {
-    value,
-    unit: t(`inventarioProgramaciones.units.${unit}`),
-  });
-}
-
-// Líneas informativas bajo «Próxima». Los valores los calcula la API (`null` si no aplican,
-// p. ej. en completadas y suspendidas): aquí no se recalcula nada.
-function restanteLines(row: Programacion): RestanteLine[] {
-  const lines: RestanteLine[] = [];
-  if (row.diasRestantes !== null) {
-    lines.push({ key: 'dias', text: diasText(row.diasRestantes), negative: row.diasRestantes < 0 });
-  }
-  if (row.kmsRestantes !== null) {
-    lines.push({
-      key: 'km',
-      text: medidaText(row.kmsRestantes, 'km'),
-      negative: row.kmsRestantes <= 0,
-    });
-  }
-  if (row.horasRestantes !== null) {
-    lines.push({
-      key: 'horas',
-      text: medidaText(row.horasRestantes, 'horas'),
-      negative: row.horasRestantes <= 0,
-    });
-  }
-  return lines;
 }
 
 function estadoColor(id: ProgramacionEstadoId): string {
