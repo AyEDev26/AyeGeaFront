@@ -125,6 +125,20 @@
         </q-item>
 
         <q-item
+          v-if="canViewEpisPedidos"
+          clickable
+          to="/pedidos-epis"
+          class="drawer-item"
+          :class="{ 'drawer-item--active': route.path.startsWith('/pedidos-epis') }"
+          active-class="drawer-item--active"
+        >
+          <q-item-section avatar>
+            <q-icon name="shopping_cart" />
+          </q-item-section>
+          <q-item-section>{{ t('layout.nav.pedidosEpis') }}</q-item-section>
+        </q-item>
+
+        <q-item
           v-if="auth.hasPermission('documentos.ver')"
           clickable
           to="/documentos"
@@ -218,6 +232,10 @@ const inventoryNavItems = computed(() =>
           : []),
       ]
     : [],
+);
+// Pedidos de EPIs: no depende de elementos_inventario.ver, igual que sus rutas.
+const canViewEpisPedidos = computed(
+  () => auth.hasPermission('epis_pedidos.ver') && auth.hasPermission('epis.ver'),
 );
 // El ítem "Administración" aparece si hay al menos un permiso de las pantallas que enlaza el hub.
 const hasAdminHubAccess = computed(

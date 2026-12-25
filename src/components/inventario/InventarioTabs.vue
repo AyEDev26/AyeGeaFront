@@ -86,6 +86,7 @@
             :labels="carpeta.labels ?? []"
           />
           <InventarioDocumentos v-else-if="carpeta.kind === 'documentos'" :id="id" />
+          <InventarioPedidos v-else-if="carpeta.kind === 'pedidos'" :id="id" />
           <InventarioProgramaciones
             v-else-if="carpeta.kind === 'programaciones'"
             :id="id"
@@ -136,6 +137,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useElemsInventarioStore, type TipoElemInventarioId } from '@/stores/elemsInventario';
+import { useAuthStore } from '@/stores/auth';
 import type { Programacion } from '@/stores/mantenimientoProgramaciones';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
@@ -148,6 +150,7 @@ import InventarioIntervenciones from '@/components/inventario/InventarioInterven
 import IntervencionFormDialog from '@/components/inventario/IntervencionFormDialog.vue';
 import InventarioRutas from '@/components/inventario/InventarioRutas.vue';
 import InventarioEquipos from '@/components/inventario/InventarioEquipos.vue';
+import InventarioPedidos from '@/components/inventario/InventarioPedidos.vue';
 import PlacaMatricula from '@/components/inventario/PlacaMatricula.vue';
 
 type CarpetaKey =
@@ -158,6 +161,7 @@ type CarpetaKey =
   | 'documentos'
   | 'rutas'
   | 'equipos'
+  | 'pedidos'
   | 'manuales'
   | 'plantillas';
 
@@ -170,7 +174,8 @@ type CarpetaKind =
   | 'programaciones'
   | 'intervenciones'
   | 'rutas'
-  | 'equipos';
+  | 'equipos'
+  | 'pedidos';
 
 interface CarpetaConfig {
   key: CarpetaKey;
@@ -188,6 +193,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const auth = useAuthStore();
 
 // Sube cuando una carpeta cambia datos que se reflejan en «Información» (p. ej. kms actuales).
 const refreshKey = ref(0);
@@ -320,6 +326,8 @@ const EQUIPOS: CarpetaConfig = {
   icon: 'construction',
   columns: col('equipo', 'tipo', 'fecha', 'estado'),
 };
+// EPIs: pedidos que los incluyen (SPEC 82), solo con epis_pedidos.ver.
+const PEDIDOS: CarpetaConfig = { key: 'pedidos', kind: 'pedidos', icon: 'shopping_cart' };
 const MANUALES: CarpetaConfig = {
   key: 'manuales',
   kind: 'table',
@@ -356,10 +364,14 @@ const MAQUINARIA: CarpetaConfig[] = [
 const CARPETAS: Record<TipoElemInventarioId, CarpetaConfig[]> = {
   1: VEHICULOS,
   2: MAQUINARIA,
-  3: [INFORMACION, COSTES, DOCUMENTOS, MANUALES, PLANTILLAS],
+  3: [INFORMACION, PEDIDOS, COSTES, DOCUMENTOS, MANUALES, PLANTILLAS],
 };
 
-const carpetas = computed(() => CARPETAS[props.tipoId]);
+const carpetas = computed(() =>
+  CARPETAS[props.tipoId].filter(
+    (c) => c.key !== 'pedidos' || auth.hasPermission('epis_pedidos.ver'),
+  ),
+);
 
 // Una clave ausente o inválida para este tipo cae en «Información».
 const carpetaActiva = computed<CarpetaKey>(() => {

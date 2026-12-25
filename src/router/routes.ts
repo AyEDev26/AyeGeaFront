@@ -152,6 +152,44 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'pedidos-epis',
+        component: () => import('@/pages/pedidos/EpisPedidosListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: ['epis_pedidos.ver', 'epis.ver'],
+          breadcrumb: [
+            { label: 'layout.breadcrumb.inventory' },
+            { label: 'layout.nav.pedidosEpis' },
+          ],
+        },
+      },
+      {
+        path: 'pedidos-epis/nuevo',
+        component: () => import('@/pages/pedidos/EpiPedidoPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: ['epis_pedidos.crear', 'epis.ver'],
+          breadcrumb: [
+            { label: 'layout.breadcrumb.inventory' },
+            { label: 'layout.nav.pedidosEpis', to: '/pedidos-epis' },
+            { label: 'layout.breadcrumb.new' },
+          ],
+        },
+      },
+      {
+        path: 'pedidos-epis/:id',
+        component: () => import('@/pages/pedidos/EpiPedidoPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: ['epis_pedidos.ver', 'epis.ver'],
+          breadcrumb: [
+            { label: 'layout.breadcrumb.inventory' },
+            { label: 'layout.nav.pedidosEpis', to: '/pedidos-epis' },
+            { label: 'layout.breadcrumb.order' },
+          ],
+        },
+      },
+      {
         path: 'documentos',
         component: () => import('@/pages/DocumentosListPage.vue'),
         meta: {
