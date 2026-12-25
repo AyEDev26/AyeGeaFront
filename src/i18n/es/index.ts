@@ -1312,7 +1312,6 @@ export default {
       proximaRevision: 'Próxima revisión',
       responsable: 'Responsable',
       critico: 'Crítico',
-      stockMinimo: 'Stock mínimo',
     },
     estados: {
       active: 'Activo',
@@ -1393,6 +1392,14 @@ export default {
         codInversion: 'Código de inversión',
         vehiculo: 'Vehículo en el que está montada',
         stockMinimo: 'Stock mínimo',
+      },
+      stockMinimo: {
+        almacen: 'Almacén',
+        loading: 'Cargando almacenes…',
+        empty: 'No hay almacenes disponibles.',
+        loadError:
+          'No se pudieron cargar los almacenes. Al guardar se conservan los mínimos actuales.',
+        retry: 'Reintentar',
       },
       planes: {
         mantenimiento: 'Plan de mantenimiento',

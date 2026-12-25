@@ -64,7 +64,8 @@ export default defineRouter(({ store }) => {
       }
     }
 
-    if (to.meta.requiresPermission && !auth.hasPermission(to.meta.requiresPermission)) {
+    const required = [to.meta.requiresPermission ?? []].flat();
+    if (!required.every((permission) => auth.hasPermission(permission))) {
       Notify.create({ type: 'negative', message: 'No tienes permiso para acceder a esta sección' });
       return { path: '/' };
     }

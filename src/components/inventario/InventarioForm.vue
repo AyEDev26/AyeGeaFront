@@ -1088,31 +1088,65 @@
           <div class="form-section__title text-subtitle1 text-weight-bold font-outfit q-mb-sm">
             {{ t('inventario.form.sections.epi') }}
           </div>
-          <div class="row q-col-gutter-x-md q-col-gutter-y-xs">
-            <div class="col-12 col-sm-6 col-md-3">
-              <q-input
-                :model-value="form.epi.stockMinimo"
-                outlined
-                dense
-                hide-bottom-space
-                type="number"
-                min="0"
-                step="1"
-                class="elegant-input"
-                :label="t('inventario.form.labels.stockMinimo')"
-                :rules="[nonNegativeRule]"
-                lazy-rules
-                :error="!!serverErrors.stockMinimo"
-                :error-message="serverErrors.stockMinimo"
-                @update:model-value="
-                  (val) => {
-                    setBlockNumber('epi', 'stockMinimo', val);
-                    clearServerError('stockMinimo');
-                  }
-                "
-              />
-            </div>
+          <div class="text-subtitle2 q-mb-xs">{{ t('inventario.form.labels.stockMinimo') }}</div>
+
+          <div v-if="almacenesLoading" class="row items-center q-gutter-sm text-blue-grey-7">
+            <q-spinner color="teal-9" size="20px" />
+            <span>{{ t('inventario.form.stockMinimo.loading') }}</span>
           </div>
+          <q-banner v-else-if="almacenes === null" dense rounded class="bg-red-1 text-red-10">
+            {{ t('inventario.form.stockMinimo.loadError') }}
+            <template #action>
+              <q-btn
+                flat
+                no-caps
+                color="red-10"
+                :label="t('inventario.form.stockMinimo.retry')"
+                @click="loadAlmacenes"
+              />
+            </template>
+          </q-banner>
+          <div v-else-if="!form.epi.stocksMinimos.length" class="text-blue-grey-7">
+            {{ t('inventario.form.stockMinimo.empty') }}
+          </div>
+          <q-markup-table v-else dense flat bordered separator="horizontal" class="stock-table">
+            <thead>
+              <tr>
+                <th class="text-left">{{ t('inventario.form.stockMinimo.almacen') }}</th>
+                <th class="text-left stock-table__value">
+                  {{ t('inventario.form.labels.stockMinimo') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="fila in form.epi.stocksMinimos" :key="fila.almacenId">
+                <td class="stock-table__name">{{ fila.almacenNombre }}</td>
+                <td class="stock-table__value">
+                  <!-- La máscara solo admite dígitos: hasta 5, sin signo ni decimales. -->
+                  <q-input
+                    :model-value="fila.stockMinimo === null ? '' : String(fila.stockMinimo)"
+                    outlined
+                    dense
+                    hide-bottom-space
+                    type="text"
+                    inputmode="numeric"
+                    mask="#####"
+                    class="elegant-input stock-table__input"
+                    input-class="text-right"
+                    :aria-label="`${t('inventario.form.labels.stockMinimo')} ${fila.almacenNombre}`"
+                    :error="!!serverErrors[stockErrorKey(fila.almacenId)]"
+                    :error-message="serverErrors[stockErrorKey(fila.almacenId)]"
+                    @update:model-value="
+                      (val) => {
+                        fila.stockMinimo = toNumberOrNull(val);
+                        clearServerError(stockErrorKey(fila.almacenId));
+                      }
+                    "
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </q-markup-table>
         </section>
       </q-form>
       <InventarioDuplicarDialog
@@ -1149,6 +1183,8 @@ import { getApiErrorMessage } from '@/utils/api-error';
 import { useInventarioPdf } from '@/composables/useInventarioPdf';
 import { useUnidadRuta } from '@/composables/useUnidadRuta';
 import { useAuthStore } from '@/stores/auth';
+import { useAlmacenesStore, type Almacen } from '@/stores/almacenes';
+import { filasStocksMinimos, stocksMinimosRellenos } from '@/utils/stock-minimo';
 import { useMantenimientoPlanesStore } from '@/stores/mantenimientoPlanes';
 import { useItvPlanesStore } from '@/stores/itvPlanes';
 import InventarioDuplicarDialog from '@/components/inventario/InventarioDuplicarDialog.vue';
@@ -1176,6 +1212,7 @@ const departamentosStore = useDepartamentosStore();
 const proveedoresStore = useProveedoresStore();
 const auxiliaresStore = useAuxiliaresInventarioStore();
 const usersStore = useUsersStore();
+const almacenesStore = useAlmacenesStore();
 const mantenimientoPlanesStore = useMantenimientoPlanesStore();
 const itvPlanesStore = useItvPlanesStore();
 const { loading: generatingPdf, generate: generatePdf } = useInventarioPdf();
@@ -1249,7 +1286,7 @@ function withBlock(base: ElemInventarioForm, tipoId: TipoElemInventarioId): Elem
       critico: false,
     };
   } else {
-    base.epi ??= { stockMinimo: null };
+    base.epi ??= { stocksMinimos: [] };
   }
   return base;
 }
@@ -1308,7 +1345,7 @@ function toNumberOrNull(val: string | number | null): number | null {
 }
 
 // Los handlers inline pierden el narrowing del v-if, así que el bloque se resuelve aquí.
-function setBlockNumber(block: 'vehiculo' | 'maquinaria' | 'epi', field: string, val: unknown) {
+function setBlockNumber(block: 'vehiculo' | 'maquinaria', field: string, val: unknown) {
   const target = form.value[block] as Record<string, unknown> | undefined;
   if (target) target[field] = toNumberOrNull(val as string | number | null);
 }
@@ -1334,20 +1371,55 @@ function snakeToCamel(text: string) {
   return text.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
 }
 
+const stockErrorKey = (almacenId: number) => `stockMinimo:${almacenId}`;
+
 // Convierte `errors` de un 422 (claves como `referencia` o `vehiculo.matricula`) en errores
-// por campo. Devuelve true si se mapeó al menos uno.
-function applyServerErrors(error: unknown): boolean {
+// por campo. `almacenIds` son los almacenes enviados, en orden, para asignar cada
+// `epi.stocks_minimos.N.*` a su fila. Devuelve true si se mapeó al menos uno.
+function applyServerErrors(error: unknown, almacenIds: number[]): boolean {
   if (!(error instanceof AxiosError) || error.response?.status !== 422) return false;
   const errors = (error.response.data as { errors?: Record<string, string[]> } | undefined)?.errors;
   if (!errors) return false;
   const mapped: Record<string, string> = {};
   for (const [key, messages] of Object.entries(errors)) {
-    const last = key.split('.').pop() ?? key;
     const message = messages?.[0];
-    if (message) mapped[snakeToCamel(last)] = message;
+    if (!message) continue;
+    if (key.startsWith('epi.stocks_minimos')) {
+      // Sin fila a la que asignarlo no se mapea, para que salga el aviso general.
+      const almacenId = almacenIds[Number(key.split('.')[2] ?? NaN)];
+      if (almacenId !== undefined) mapped[stockErrorKey(almacenId)] = message;
+      continue;
+    }
+    const last = key.split('.').pop() ?? key;
+    mapped[snakeToCamel(last)] = message;
   }
   serverErrors.value = mapped;
   return Object.keys(mapped).length > 0;
+}
+
+// --- Stock mínimo por almacén (solo EPIs) ------------------------------------
+
+// null = sin cargar (o carga fallida): en ese caso no se envía el bloque `epi`.
+const almacenes = ref<Almacen[] | null>(null);
+const almacenesLoading = ref(false);
+
+// Se llama tanto al llegar los almacenes como al cargar el detalle, en cualquier orden.
+function syncStocksMinimos() {
+  const epi = form.value.epi;
+  if (!epi || almacenes.value === null) return;
+  epi.stocksMinimos = filasStocksMinimos(almacenes.value, epi.stocksMinimos);
+}
+
+async function loadAlmacenes() {
+  almacenesLoading.value = true;
+  try {
+    almacenes.value = await almacenesStore.fetchAllAlmacenes();
+    syncStocksMinimos();
+  } catch {
+    almacenes.value = null; // el aviso con «Reintentar» se muestra en la sección
+  } finally {
+    almacenesLoading.value = false;
+  }
 }
 
 // --- Selects -----------------------------------------------------------------
@@ -1721,6 +1793,7 @@ async function loadElem(id: number) {
       return;
     }
     form.value = withBlock(detail.form, props.tipoId);
+    syncStocksMinimos();
     currentImageUrl.value = detail.imagenUrl;
     planMantenimientoActual.value = detail.planMantenimiento;
     planEfectivo.value = detail.planMantenimientoEfectivo;
@@ -1741,11 +1814,18 @@ async function onSubmit() {
 
   serverErrors.value = {};
   saving.value = true;
+  // Se fija antes de enviar: el usuario puede seguir editando mientras se guarda.
+  const almacenIds = stocksMinimosRellenos(form.value.epi?.stocksMinimos ?? []).map(
+    (s) => s.almacenId,
+  );
   try {
+    // Sin los almacenes cargados no se envía `epi`, para no borrar mínimos.
+    const payload = { ...form.value };
+    if (almacenes.value === null) delete payload.epi;
     if (elemId.value !== null) {
-      await elemsStore.updateElem(elemId.value, props.tipoId, form.value);
+      await elemsStore.updateElem(elemId.value, props.tipoId, payload);
     } else {
-      const newId = await elemsStore.createElem(props.tipoId, form.value);
+      const newId = await elemsStore.createElem(props.tipoId, payload);
       if (pendingImage.value) {
         // El elemento ya existe: si la imagen falla, se avisa y se sigue al listado.
         try {
@@ -1771,7 +1851,7 @@ async function onSubmit() {
     goToList();
   } catch (error) {
     // Con errores mapeados a campos basta el mensaje bajo cada uno; si no, aviso general.
-    if (!applyServerErrors(error)) {
+    if (!applyServerErrors(error, almacenIds)) {
       notifyError(error, t('inventario.form.saveError'));
     }
   } finally {
@@ -1792,6 +1872,7 @@ onMounted(async () => {
   // Las opciones se cargan en segundo plano (cada select muestra su estado de carga). El spinner
   // global solo cubre el detalle en edición; en alta el formulario se pinta de inmediato.
   void loadSelectOptions();
+  if (props.tipoId === 3) void loadAlmacenes();
   if (elemId.value === null) return;
   loading.value = true;
   try {
@@ -1825,6 +1906,35 @@ onMounted(async () => {
 }
 .form-section__title {
   color: #37474f;
+}
+.stock-table {
+  max-width: 420px;
+}
+.stock-table td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+/* Control compacto, dimensionado para 5 cifras. */
+.stock-table__input {
+  width: 84px;
+}
+.stock-table__input :deep(.q-field__control),
+.stock-table__input :deep(.q-field__native) {
+  height: 28px;
+  min-height: 28px;
+}
+.stock-table__input :deep(.q-field__control) {
+  padding: 0 8px;
+}
+.stock-table thead th {
+  background: #00695c;
+  color: #fff;
+}
+.stock-table__name {
+  white-space: normal;
+}
+.stock-table__value {
+  width: 120px;
 }
 /* Datos generales: destaca sobre el resto con el teal de la marca. */
 .form-section--general {

@@ -207,13 +207,15 @@ const canViewOrganizationReport = computed(
     auth.hasPermission('delegaciones.ver') &&
     auth.hasPermission('catalogos.ver'),
 );
-// Listados de inventario: tres ítems sueltos visibles con elementos_inventario.ver.
+// Listados de inventario: ítems sueltos visibles con elementos_inventario.ver; EPIs exige además epis.ver.
 const inventoryNavItems = computed(() =>
   auth.hasPermission('elementos_inventario.ver')
     ? [
         { to: '/inventario/vehiculos', icon: 'directions_car', label: 'layout.nav.vehicles' },
         { to: '/inventario/maquinaria', icon: 'construction', label: 'layout.nav.machinery' },
-        { to: '/inventario/epis', icon: 'health_and_safety', label: 'layout.nav.epis' },
+        ...(auth.hasPermission('epis.ver')
+          ? [{ to: '/inventario/epis', icon: 'health_and_safety', label: 'layout.nav.epis' }]
+          : []),
       ]
     : [],
 );

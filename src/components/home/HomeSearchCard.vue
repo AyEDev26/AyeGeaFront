@@ -70,7 +70,10 @@ async function onSearch() {
       errorMessage.value = t('home.search.notFound', { referencia: searched });
       return;
     }
-    if (!auth.hasPermission('elementos_inventario.editar')) {
+    if (
+      !auth.hasPermission('elementos_inventario.editar') ||
+      (match.tipoId === 3 && !auth.hasPermission('epis.ver'))
+    ) {
       errorMessage.value = t('home.search.noPermission');
       return;
     }

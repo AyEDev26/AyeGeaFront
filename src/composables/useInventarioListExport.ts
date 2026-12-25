@@ -47,7 +47,6 @@ const TIPO_KEYS = { 1: 'vehiculos', 2: 'maquinaria', 3: 'epis' } as const;
 const COLUMN_TYPES: Record<string, InventarioExportColumn['type']> = {
   ultimaRevision: 'date',
   proximaRevision: 'date',
-  stockMinimo: 'number',
 };
 
 function pad(n: number) {

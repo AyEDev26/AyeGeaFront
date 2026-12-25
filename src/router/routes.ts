@@ -8,7 +8,7 @@ export interface BreadcrumbItem {
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth: boolean;
-    requiresPermission?: string;
+    requiresPermission?: string | string[]; // con varios, se exigen todos
     breadcrumb?: BreadcrumbItem[]; // cadena tras «Inicio»; el último elemento es la pantalla actual
   }
 }
@@ -69,7 +69,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/inventario/EpisListPage.vue'),
         meta: {
           requiresAuth: true,
-          requiresPermission: 'elementos_inventario.ver',
+          requiresPermission: ['elementos_inventario.ver', 'epis.ver'],
           breadcrumb: [{ label: 'layout.breadcrumb.inventory' }, { label: 'layout.nav.epis' }],
         },
       },
@@ -130,7 +130,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/inventario/EpiFormPage.vue'),
         meta: {
           requiresAuth: true,
-          requiresPermission: 'elementos_inventario.crear',
+          requiresPermission: ['elementos_inventario.crear', 'epis.ver'],
           breadcrumb: [
             { label: 'layout.breadcrumb.inventory' },
             { label: 'layout.nav.epis', to: '/inventario/epis' },
@@ -143,7 +143,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/inventario/EpiFormPage.vue'),
         meta: {
           requiresAuth: true,
-          requiresPermission: 'elementos_inventario.editar',
+          requiresPermission: ['elementos_inventario.editar', 'epis.ver'],
           breadcrumb: [
             { label: 'layout.breadcrumb.inventory' },
             { label: 'layout.nav.epis', to: '/inventario/epis' },

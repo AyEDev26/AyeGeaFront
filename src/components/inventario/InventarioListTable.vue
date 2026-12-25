@@ -636,7 +636,7 @@ const dataColumns = computed<QTableColumn<ElemInventario>[]>(() => {
       estado,
     ]);
   }
-  return withStickyColumns([...common, col('stockMinimo', (r) => r.epi?.stockMinimo), estado]);
+  return withStickyColumns([...common, estado]);
 });
 
 // --- Exportación ---------------------------------------------------------------

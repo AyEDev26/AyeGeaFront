@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import {
   useElemsInventarioStore,
   type ElemInventarioDetail,
+  type StockMinimoAlmacen,
   type TipoElemInventarioId,
 } from '@/stores/elemsInventario';
 import { useCategoriasStore } from '@/stores/categorias';
@@ -16,6 +17,7 @@ import { useAuxiliaresInventarioStore } from '@/stores/auxiliaresInventario';
 import { useUsersStore } from '@/stores/users';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { formatDate, formatDateTime, nowLocalDateTime } from '@/utils/date';
+import { stocksMinimosDefinidos } from '@/utils/stock-minimo';
 import {
   generateInventarioPdf,
   type InventarioPdfField,
@@ -199,6 +201,16 @@ export function useInventarioPdf() {
 
   const field = (key: string, value: string): InventarioPdfField => ({ label: lbl(key), value });
 
+  // Un campo por almacén con mínimo; «—» si no hay ninguno.
+  function buildStockMinimoFields(stocks: StockMinimoAlmacen[]): InventarioPdfField[] {
+    const definidos = stocksMinimosDefinidos(stocks);
+    if (!definidos.length) return [field('stockMinimo', '—')];
+    return definidos.map((s) => ({
+      label: s.almacenNombre,
+      value: formatNumber(s.stockMinimo),
+    }));
+  }
+
   // Mismo orden de secciones y campos que InventarioForm.vue (sin la sección «Imagen»).
   function buildSections(detail: ElemInventarioDetail, l: Lookups): InventarioPdfSection[] {
     const f = detail.form;
@@ -291,7 +303,7 @@ export function useInventarioPdf() {
     if (f.epi) {
       sections.push({
         title: t('inventario.form.sections.epi'),
-        fields: [field('stockMinimo', formatNumber(f.epi.stockMinimo))],
+        fields: buildStockMinimoFields(f.epi.stocksMinimos),
       });
     }
     return sections;

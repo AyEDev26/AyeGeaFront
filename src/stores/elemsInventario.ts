@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/boot/axios';
+import { stocksMinimosRellenos } from '@/utils/stock-minimo';
 import type { PaginationMeta } from '@/stores/users';
 import { createAllCache } from '@/utils/all-cache';
 
@@ -15,6 +16,12 @@ interface NamedRef {
 interface ResponsableRef {
   id: number;
   nombre: string;
+}
+
+export interface StockMinimoAlmacen {
+  almacenId: number;
+  almacenNombre: string;
+  stockMinimo: number | null; // null = sin mínimo (solo en el formulario)
 }
 
 export interface ElemInventario {
@@ -45,7 +52,6 @@ export interface ElemInventario {
     responsable: ResponsableRef | null;
     critico: boolean;
   };
-  epi?: { stockMinimo: number | null };
 }
 
 export interface ElemsInventarioFilters {
@@ -126,7 +132,7 @@ export interface ElemInventarioForm {
   itvPlanId: number | null;
   vehiculo?: ElemInventarioVehiculoForm;
   maquinaria?: ElemInventarioMaquinariaForm;
-  epi?: { stockMinimo: number | null };
+  epi?: { stocksMinimos: StockMinimoAlmacen[] };
 }
 
 export interface PlanMantenimientoEfectivo {
@@ -201,7 +207,14 @@ interface ElemInventarioResource {
     responsable?: { id: number; name: string } | null;
     critico?: boolean | null;
   } | null;
-  epi?: { stock_minimo?: number | null } | null;
+  epi?: {
+    stocks_minimos?:
+      | {
+          almacen: { id: number; nombre: string };
+          stock_minimo: number;
+        }[]
+      | null;
+  } | null;
 }
 
 // Campos adicionales que devuelve GET /elems-inventario/{id} (detalle completo).
@@ -288,6 +301,14 @@ function mapResponsable(
   return ref ? { id: ref.id, nombre: ref.name } : null;
 }
 
+function mapStocksMinimos(epi: NonNullable<ElemInventarioResource['epi']>): StockMinimoAlmacen[] {
+  return (epi.stocks_minimos ?? []).map((s) => ({
+    almacenId: s.almacen.id,
+    almacenNombre: s.almacen.nombre,
+    stockMinimo: s.stock_minimo,
+  }));
+}
+
 function mapElem(resource: ElemInventarioResource): ElemInventario {
   const elem: ElemInventario = {
     id: resource.id,
@@ -323,9 +344,6 @@ function mapElem(resource: ElemInventarioResource): ElemInventario {
       responsable: mapResponsable(resource.maquinaria.responsable),
       critico: resource.maquinaria.critico ?? false,
     };
-  }
-  if (resource.epi) {
-    elem.epi = { stockMinimo: resource.epi.stock_minimo ?? null };
   }
   return elem;
 }
@@ -422,7 +440,7 @@ function mapDetail(resource: ElemInventarioDetailResource): ElemInventarioDetail
     };
   }
   if (resource.epi) {
-    form.epi = { stockMinimo: resource.epi.stock_minimo ?? null };
+    form.epi = { stocksMinimos: mapStocksMinimos(resource.epi) };
   }
   return {
     id: resource.id,
@@ -499,7 +517,12 @@ function buildBlockPayload(tipoId: TipoElemInventarioId, form: ElemInventarioFor
     };
   }
   if (tipoId === 3 && form.epi) {
-    return { epi: { stock_minimo: form.epi.stockMinimo } };
+    // Solo las filas rellenas (0 incluido): la API reemplaza la lista de los almacenes visibles.
+    const stocks = stocksMinimosRellenos(form.epi.stocksMinimos).map((s) => ({
+      almacen_id: s.almacenId,
+      stock_minimo: s.stockMinimo,
+    }));
+    return { epi: { stocks_minimos: stocks } };
   }
   return {};
 }

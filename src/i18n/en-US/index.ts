@@ -1310,7 +1310,6 @@ export default {
       proximaRevision: 'Next inspection',
       responsable: 'Responsible',
       critico: 'Critical',
-      stockMinimo: 'Minimum stock',
     },
     estados: {
       active: 'Active',
@@ -1391,6 +1390,13 @@ export default {
         codInversion: 'Investment code',
         vehiculo: 'Vehicle it is mounted on',
         stockMinimo: 'Minimum stock',
+      },
+      stockMinimo: {
+        almacen: 'Warehouse',
+        loading: 'Loading warehouses…',
+        empty: 'No warehouses available.',
+        loadError: 'Warehouses could not be loaded. Saving keeps the current minimums.',
+        retry: 'Retry',
       },
       planes: {
         mantenimiento: 'Maintenance plan',
