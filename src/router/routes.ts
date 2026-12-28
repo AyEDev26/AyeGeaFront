@@ -190,6 +190,18 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'movimientos-epis',
+        component: () => import('@/pages/movimientos/EpisMovimientosListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: ['epis_movimientos.ver', 'epis.ver'],
+          breadcrumb: [
+            { label: 'layout.breadcrumb.inventory' },
+            { label: 'layout.nav.movimientosEpis' },
+          ],
+        },
+      },
+      {
         path: 'documentos',
         component: () => import('@/pages/DocumentosListPage.vue'),
         meta: {

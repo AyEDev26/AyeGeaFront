@@ -237,6 +237,14 @@ export const useEpisPedidosStore = defineStore('episPedidos', () => {
     }
   }
 
+  // Búsqueda para selects: no toca el listado ni su paginación.
+  async function searchPedidos(buscar: string): Promise<EpiPedido[]> {
+    const response = await api.get<{ data: { items: EpiPedidoResource[] } }>('/epis-pedidos', {
+      params: { per_page: 20, ...(buscar ? { buscar } : {}) },
+    });
+    return response.data.data.items.map(mapPedido);
+  }
+
   async function fetchPedido(id: number): Promise<EpiPedido> {
     const response = await api.get<{ data: EpiPedidoResource }>(`/epis-pedidos/${id}`);
     return mapPedido(response.data.data);
@@ -303,6 +311,7 @@ export const useEpisPedidosStore = defineStore('episPedidos', () => {
     meta,
     loading,
     fetchPedidos,
+    searchPedidos,
     fetchPedido,
     createPedido,
     updatePedido,
