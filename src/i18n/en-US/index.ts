@@ -1604,6 +1604,8 @@ export default {
     cancelado: 'Cancelled on {fecha}',
     motivo: 'Reason: {motivo}',
     actions: {
+      undoReceive: 'Undo receipt',
+      receive: 'Receive',
       cancel: 'Cancel order',
       delete: 'Delete order',
       view: 'View order',
@@ -1620,6 +1622,7 @@ export default {
       observaciones: 'Notes',
     },
     lineas: {
+      recibida: 'Received',
       locked: 'Received line: it cannot be changed or removed',
       add: 'Add line',
       remove: 'Remove line',
@@ -1651,6 +1654,27 @@ export default {
       stay: 'Keep editing',
     },
     saveFirst: 'Save or discard your changes before cancelling the order',
+    recepcion: {
+      title: 'Receive order {codigo}',
+      warning:
+        'If less than the ordered quantity has arrived, correct the line and save the order before receiving it.',
+      fecha: 'Entry date and time',
+      fechaFutura: 'Cannot be later than the current date and time',
+      fechaAnterior: 'Cannot be earlier than the order date',
+      horaMinima: 'The entry cannot be earlier than {hora}',
+      saveFirst: 'Save or discard your changes before receiving goods',
+      confirm: 'Receive',
+      success: 'Goods received',
+      error: 'The goods could not be received',
+    },
+    deshacer: {
+      title: 'Undo receipt of order {codigo}',
+      warning: 'The warehouse entries of the selected lines will be deleted.',
+      saveFirst: 'Save or discard your changes before undoing the receipt',
+      confirm: 'Undo receipt',
+      success: 'Receipt undone',
+      error: 'The receipt could not be undone',
+    },
     cancelar: {
       title: 'Cancel order {codigo}',
       warning: 'This cannot be undone: the order and its lines will be cancelled.',

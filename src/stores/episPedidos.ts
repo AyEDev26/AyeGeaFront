@@ -260,6 +260,23 @@ export const useEpisPedidosStore = defineStore('episPedidos', () => {
     await api.post(`/epis-pedidos/${id}/cancelar`, texto ? { motivo_cancelacion: texto } : {});
   }
 
+  // `fecha` llega ya como `YYYY-MM-DD HH:mm:ss` en hora local.
+  async function recibirPedido(id: number, fecha: string, lineaIds: number[]): Promise<EpiPedido> {
+    const response = await api.post<{ data: EpiPedidoResource }>(`/epis-pedidos/${id}/recibir`, {
+      fecha,
+      lineas: lineaIds,
+    });
+    return mapPedido(response.data.data);
+  }
+
+  async function deshacerRecepcion(id: number, lineaIds: number[]): Promise<EpiPedido> {
+    const response = await api.post<{ data: EpiPedidoResource }>(
+      `/epis-pedidos/${id}/deshacer-recepcion`,
+      { lineas: lineaIds },
+    );
+    return mapPedido(response.data.data);
+  }
+
   async function deletePedido(id: number) {
     await api.delete(`/epis-pedidos/${id}`);
   }
@@ -290,6 +307,8 @@ export const useEpisPedidosStore = defineStore('episPedidos', () => {
     createPedido,
     updatePedido,
     cancelarPedido,
+    recibirPedido,
+    deshacerRecepcion,
     deletePedido,
     fetchEstados,
     fetchEstadosLinea,

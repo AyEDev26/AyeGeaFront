@@ -139,45 +139,54 @@
         @request="onRequest"
       >
         <template #body-cell-actions="cell">
-          <q-td :props="cell" class="text-center q-gutter-x-sm">
-            <q-btn
-              flat
-              round
-              dense
-              size="sm"
-              color="primary"
-              icon="visibility"
-              :to="`/pedidos-epis/${cell.row.id}`"
-              :aria-label="t('episPedidos.actions.view')"
-            >
-              <q-tooltip>{{ t('episPedidos.actions.view') }}</q-tooltip>
-            </q-btn>
-            <q-btn
-              v-if="canCancel && pedidoAnulable(cell.row)"
-              flat
-              round
-              dense
-              size="sm"
-              color="orange-9"
-              icon="block"
-              :aria-label="t('episPedidos.actions.cancel')"
-              @click="openCancel(cell.row)"
-            >
-              <q-tooltip>{{ t('episPedidos.actions.cancel') }}</q-tooltip>
-            </q-btn>
-            <q-btn
-              v-if="canDelete && pedidoAnulable(cell.row)"
-              flat
-              round
-              dense
-              size="sm"
-              color="negative"
-              icon="delete"
-              :aria-label="t('episPedidos.actions.delete')"
-              @click="confirmDelete(cell.row)"
-            >
-              <q-tooltip>{{ t('episPedidos.actions.delete') }}</q-tooltip>
-            </q-btn>
+          <q-td :props="cell">
+            <!-- Cada acción tiene su hueco fijo, se muestre o no, para que queden alineadas. -->
+            <div class="row no-wrap justify-center q-gutter-x-sm">
+              <span class="pedido-accion">
+                <q-btn
+                  flat
+                  round
+                  dense
+                  size="sm"
+                  color="primary"
+                  icon="visibility"
+                  :to="`/pedidos-epis/${cell.row.id}`"
+                  :aria-label="t('episPedidos.actions.view')"
+                >
+                  <q-tooltip>{{ t('episPedidos.actions.view') }}</q-tooltip>
+                </q-btn>
+              </span>
+              <span v-if="canCancel" class="pedido-accion">
+                <q-btn
+                  v-if="pedidoAnulable(cell.row)"
+                  flat
+                  round
+                  dense
+                  size="sm"
+                  color="orange-9"
+                  icon="block"
+                  :aria-label="t('episPedidos.actions.cancel')"
+                  @click="openCancel(cell.row)"
+                >
+                  <q-tooltip>{{ t('episPedidos.actions.cancel') }}</q-tooltip>
+                </q-btn>
+              </span>
+              <span v-if="canDelete" class="pedido-accion">
+                <q-btn
+                  v-if="pedidoAnulable(cell.row)"
+                  flat
+                  round
+                  dense
+                  size="sm"
+                  color="negative"
+                  icon="delete"
+                  :aria-label="t('episPedidos.actions.delete')"
+                  @click="confirmDelete(cell.row)"
+                >
+                  <q-tooltip>{{ t('episPedidos.actions.delete') }}</q-tooltip>
+                </q-btn>
+              </span>
+            </div>
           </q-td>
         </template>
         <template #body-cell-codigo="cell">
@@ -458,3 +467,11 @@ onMounted(() => {
   void reload();
 });
 </script>
+
+<style scoped>
+.pedido-accion {
+  display: inline-flex;
+  justify-content: center;
+  width: 28px;
+}
+</style>

@@ -1607,6 +1607,8 @@ export default {
     cancelado: 'Cancelado el {fecha}',
     motivo: 'Motivo: {motivo}',
     actions: {
+      undoReceive: 'Deshacer recepción',
+      receive: 'Recibir',
       cancel: 'Cancelar pedido',
       delete: 'Eliminar pedido',
       view: 'Ver pedido',
@@ -1623,6 +1625,7 @@ export default {
       observaciones: 'Observaciones',
     },
     lineas: {
+      recibida: 'Recibida',
       locked: 'Línea recibida: no se puede modificar ni quitar',
       add: 'Añadir línea',
       remove: 'Quitar línea',
@@ -1654,6 +1657,27 @@ export default {
       stay: 'Seguir editando',
     },
     saveFirst: 'Guarda o descarta los cambios antes de cancelar el pedido',
+    recepcion: {
+      title: 'Recibir el pedido {codigo}',
+      warning:
+        'Si ha llegado menos cantidad de la pedida, corrige la línea y guarda el pedido antes de recibirla.',
+      fecha: 'Fecha y hora de entrada',
+      fechaFutura: 'No puede ser posterior a la fecha y hora actuales',
+      fechaAnterior: 'No puede ser anterior a la fecha del pedido',
+      horaMinima: 'La entrada no puede ser anterior al {hora}',
+      saveFirst: 'Guarda o descarta los cambios antes de recibir mercancía',
+      confirm: 'Recibir',
+      success: 'Mercancía recibida',
+      error: 'No se ha podido recibir la mercancía',
+    },
+    deshacer: {
+      title: 'Deshacer la recepción del pedido {codigo}',
+      warning: 'Se borrarán las entradas en el almacén de las líneas marcadas.',
+      saveFirst: 'Guarda o descarta los cambios antes de deshacer la recepción',
+      confirm: 'Deshacer recepción',
+      success: 'Recepción deshecha',
+      error: 'No se ha podido deshacer la recepción',
+    },
     cancelar: {
       title: 'Cancelar el pedido {codigo}',
       warning: 'Esta acción no se puede deshacer: el pedido y sus líneas quedarán cancelados.',

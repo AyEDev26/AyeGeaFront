@@ -20,6 +20,7 @@ export interface EpiPedidoPdfLabels {
   precioUnitario: string;
   importe: string;
   total: string;
+  recibida: string;
   cancelado: (fecha: string) => string;
   motivo: (motivo: string) => string;
   generatedAt: (fecha: string) => string;
@@ -150,7 +151,19 @@ function buildDefinition(
               head(labels.importe, 'right'),
             ],
             ...pedido.lineas.map((linea) => [
-              cell(linea.epi.nombre),
+              linea.recepcion
+                ? {
+                    stack: [
+                      linea.epi.nombre,
+                      {
+                        text: `${labels.recibida}: ${formatDateTime(linea.recepcion.fecha, locale)}`,
+                        fontSize: 8,
+                        color: COLOR_MUTED,
+                      },
+                    ],
+                    margin: [4, 2, 4, 2] as [number, number, number, number],
+                  }
+                : cell(linea.epi.nombre),
               cell(linea.epi.referencia ?? EMPTY),
               cell(linea.cantidad.toLocaleString(locale), 'right'),
               cell(formatEuros(linea.precioUnitario, locale), 'right'),

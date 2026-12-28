@@ -24,6 +24,12 @@ export function fromDateTimeInput(value: string): string {
   return base.length === 16 ? `${base}:00` : base;
 }
 
+// 'YYYY-MM-DDTHH:mm' en hora local → 'YYYY-MM-DD HH:mm:ss' en UTC, para los campos que el
+// backend interpreta como UTC.
+export function toUtcDateTime(value: string): string {
+  return new Date(value).toISOString().slice(0, 19).replace('T', ' ');
+}
+
 const EMPTY_DATE = '—';
 
 // 'YYYY-MM-DD' y 'YYYY-MM-DD HH:mm[:ss]' (o con 'T') se interpretan como hora local (sin desfase de día).

@@ -16,6 +16,32 @@
         </q-chip>
         <q-space />
         <div v-if="pedido && !loading" class="pedido-header__actions">
+          <div v-if="showReceive">
+            <q-btn
+              unelevated
+              no-caps
+              color="primary"
+              icon="inventory"
+              class="elegant-btn"
+              :label="t('episPedidos.actions.receive')"
+              :disable="dirty || saving"
+              @click="openRecepcion('recibir')"
+            />
+            <q-tooltip v-if="dirty">{{ t('episPedidos.recepcion.saveFirst') }}</q-tooltip>
+          </div>
+          <div v-if="showUndoReceive">
+            <q-btn
+              outline
+              no-caps
+              color="orange-9"
+              icon="undo"
+              class="elegant-btn"
+              :label="t('episPedidos.actions.undoReceive')"
+              :disable="dirty || saving"
+              @click="openRecepcion('deshacer')"
+            />
+            <q-tooltip v-if="dirty">{{ t('episPedidos.deshacer.saveFirst') }}</q-tooltip>
+          </div>
           <div>
             <q-btn
               outline
@@ -300,6 +326,12 @@
         <EpiPedidoLineas :lineas="pedido.lineas" :total="pedido.total" />
       </div>
       <EpiPedidoCancelarDialog v-model="cancelVisible" :pedido="pedido" @cancelled="load" />
+      <EpiPedidoRecepcionDialog
+        v-model="recepcionVisible"
+        :pedido="pedido"
+        :mode="recepcionMode"
+        @done="load"
+      />
     </GlassCard>
   </AdminPageWrapper>
 </template>
@@ -322,9 +354,10 @@ import { useAlmacenesStore } from '@/stores/almacenes';
 import { useElemsInventarioStore } from '@/stores/elemsInventario';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { formatDate, formatDateTime, todayLocal } from '@/utils/date';
-import { estadoPedidoColor, pedidoAnulable } from '@/utils/epi-pedido-presentacion';
+import { estadoPedidoColor, lineaRecibida, pedidoAnulable } from '@/utils/epi-pedido-presentacion';
 import { useEpiPedidoEliminar } from '@/composables/useEpiPedidoEliminar';
 import EpiPedidoCancelarDialog from '@/components/pedidos/EpiPedidoCancelarDialog.vue';
+import EpiPedidoRecepcionDialog from '@/components/pedidos/EpiPedidoRecepcionDialog.vue';
 import { generateEpiPedidoPdf } from '@/utils/epi-pedido-pdf';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
@@ -567,6 +600,7 @@ async function onGeneratePdf() {
         precioUnitario: linea('precioUnitario'),
         importe: linea('importe'),
         total: linea('total'),
+        recibida: linea('recibida'),
         cancelado: (fecha) => t('episPedidos.cancelado', { fecha }),
         motivo: (motivo) => t('episPedidos.motivo', { motivo }),
         generatedAt: (date) => t('inventario.pdf.generatedAt', { date }),
@@ -580,6 +614,29 @@ async function onGeneratePdf() {
     generatingPdf.value = false;
   }
 }
+
+// --- Recepción ----------------------------------------------------------------
+
+const recepcionVisible = ref(false);
+const recepcionMode = ref<'recibir' | 'deshacer'>('recibir');
+
+function openRecepcion(mode: 'recibir' | 'deshacer') {
+  recepcionMode.value = mode;
+  recepcionVisible.value = true;
+}
+
+// Pedido pendiente (estado 1) con alguna línea aún sin recibir.
+const showReceive = computed(
+  () =>
+    pedido.value?.estado.id === 1 &&
+    pedido.value.lineas.some((l) => !lineaRecibida(l)) &&
+    auth.hasPermission('epis_pedidos.recibir'),
+);
+
+// Cualquier pedido con líneas recibidas, también en Recibido total.
+const showUndoReceive = computed(
+  () => !!pedido.value?.lineas.some(lineaRecibida) && auth.hasPermission('epis_pedidos.recibir'),
+);
 
 // --- Cancelar y eliminar ------------------------------------------------------
 

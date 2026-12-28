@@ -24,7 +24,8 @@
               readonly
               outlined
               dense
-              class="elegant-input q-pb-md"
+              class="elegant-input pedido-linea__input"
+              hide-bottom-space
               :aria-label="t('episPedidos.lineas.epi')"
               :error="!!errors?.[linea.key]?.epiId || undefined"
               :error-message="errors?.[linea.key]?.epiId"
@@ -40,7 +41,8 @@
               input-debounce="0"
               option-value="id"
               option-label="nombre"
-              class="elegant-input"
+              class="elegant-input pedido-linea__input"
+              hide-bottom-space
               :options="epiOptions(linea)"
               :aria-label="t('episPedidos.lineas.epi')"
               :rules="[() => linea.epiId !== null || t('common.requiredField')]"
@@ -61,7 +63,8 @@
               min="1"
               step="1"
               input-class="text-right"
-              class="elegant-input"
+              class="elegant-input pedido-linea__input"
+              hide-bottom-space
               :aria-label="t('episPedidos.lineas.cantidad')"
               :rules="cantidadRules"
               lazy-rules
@@ -81,7 +84,8 @@
               step="0.01"
               suffix="€"
               input-class="text-right"
-              class="elegant-input"
+              class="elegant-input pedido-linea__input"
+              hide-bottom-space
               :aria-label="t('episPedidos.lineas.precioUnitario')"
               :rules="precioRules"
               lazy-rules
@@ -96,18 +100,21 @@
             </div>
           </td>
           <td v-if="guardadas?.length" class="pedido-linea__cell">
-            <div class="pedido-linea__importe">
+            <div class="pedido-linea__importe row items-center no-wrap q-gutter-x-sm">
               <q-chip
                 v-if="guardada(linea)"
                 dense
                 square
-                class="q-ma-none text-weight-medium"
+                class="q-my-none text-weight-medium"
                 :color="estadoPedidoColor(guardada(linea)!.estado.id)"
                 text-color="white"
               >
                 {{ guardada(linea)!.estado.nombre }}
               </q-chip>
-              <template v-else>—</template>
+              <span v-else>—</span>
+              <span v-if="guardada(linea)?.recepcion" class="pedido-linea__recepcion text-grey-7">
+                {{ formatDateTime(guardada(linea)!.recepcion!.fecha, locale) }}
+              </span>
             </div>
           </td>
           <td class="pedido-linea__cell">
@@ -130,7 +137,6 @@
               size="sm"
               color="negative"
               icon="delete"
-              class="q-mt-xs"
               :aria-label="t('episPedidos.lineas.remove')"
               @click="remove(linea.key)"
             >
@@ -179,6 +185,9 @@
         >
           {{ cell.row.estado.nombre }}
         </q-chip>
+        <div v-if="cell.row.recepcion" class="pedido-linea__recepcion text-grey-7">
+          {{ formatDateTime(cell.row.recepcion.fecha, locale) }}
+        </div>
       </q-td>
     </template>
     <template #bottom-row>
@@ -196,6 +205,7 @@ import { computed, ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { importeCentimos, type EpiPedidoForm, type EpiPedidoLinea } from '@/stores/episPedidos';
+import { formatDateTime } from '@/utils/date';
 import { estadoPedidoColor, formatEuros, lineaRecibida } from '@/utils/epi-pedido-presentacion';
 
 // `key` identifica la fila en el cliente (las líneas nuevas no tienen id).
@@ -323,12 +333,34 @@ const columns = computed<QTableColumn<EpiPedidoLinea>[]>(() => {
 <style scoped>
 .pedido-linea__cell {
   vertical-align: top;
-  padding-top: 8px;
+  padding-top: 2px;
+  padding-bottom: 2px;
 }
 
-/* Alinea el importe con el texto de los inputs densos. */
+/* Controles de línea más bajos que el `dense` de Quasar (40px). */
+.pedido-linea__input :deep(.q-field__control),
+.pedido-linea__input :deep(.q-field__marginal) {
+  height: 30px;
+  min-height: 30px;
+}
+
+.pedido-linea__input :deep(.q-field__native),
+.pedido-linea__input :deep(.q-field__input),
+.pedido-linea__input :deep(.q-field__suffix) {
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.8125rem;
+}
+
+/* Alinea el importe con el texto de los inputs. */
 .pedido-linea__importe {
-  line-height: 40px;
+  line-height: 30px;
+  white-space: nowrap;
+}
+
+.pedido-linea__recepcion {
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 </style>
