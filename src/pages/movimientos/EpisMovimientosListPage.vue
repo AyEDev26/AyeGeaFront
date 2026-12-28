@@ -254,6 +254,7 @@ import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { isAxiosError } from 'axios';
 import { useQuasar, type QTableColumn } from 'quasar';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useDelayedLoading } from '@/composables/useDelayedLoading';
 import {
   useEpisMovimientosStore,
@@ -278,6 +279,7 @@ const EMPTY = '—';
 const $q = useQuasar();
 const { t, locale } = useI18n();
 const auth = useAuthStore();
+const route = useRoute();
 const movimientosStore = useEpisMovimientosStore();
 const pedidosStore = useEpisPedidosStore();
 const almacenesStore = useAlmacenesStore();
@@ -361,6 +363,21 @@ function toggleFilters() {
   } catch {
     // Sin localStorage la preferencia solo vive en memoria.
   }
+}
+
+// Id recibido en la URL; lo que no sea un número se ignora.
+function queryId(name: string): number | null {
+  const value = route.query[name];
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+// Filtros pedidos desde «Stock de EPIs». El panel se muestra sin cambiar la preferencia guardada.
+function applyQueryFilters() {
+  const elemInventarioId = queryId('epi');
+  const almacenId = queryId('almacen');
+  if (elemInventarioId == null && almacenId == null) return;
+  form.value = { ...form.value, elemInventarioId, almacenId };
+  filtersVisible.value = true;
 }
 
 const sentidoOptions = computed(() =>
@@ -616,6 +633,7 @@ watch(locale, () => {
 
 onMounted(() => {
   movimientosStore.items = [];
+  applyQueryFilters();
   void loadTipos();
   void loadSelectOptions();
   void loadUsuarios();

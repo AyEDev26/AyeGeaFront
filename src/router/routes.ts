@@ -10,6 +10,8 @@ declare module 'vue-router' {
     requiresAuth: boolean;
     requiresPermission?: string | string[]; // con varios, se exigen todos
     breadcrumb?: BreadcrumbItem[]; // cadena tras «Inicio»; el último elemento es la pantalla actual
+    // Nivel añadido antes de la pantalla actual según `?desde=`; «Volver» lleva a él.
+    breadcrumbDesde?: Record<string, BreadcrumbItem>;
   }
 }
 
@@ -195,10 +197,20 @@ const routes: RouteRecordRaw[] = [
         meta: {
           requiresAuth: true,
           requiresPermission: ['epis_movimientos.ver', 'epis.ver'],
+          breadcrumbDesde: { stock: { label: 'layout.nav.stockEpis', to: '/stock-epis' } },
           breadcrumb: [
             { label: 'layout.breadcrumb.inventory' },
             { label: 'layout.nav.movimientosEpis' },
           ],
+        },
+      },
+      {
+        path: 'stock-epis',
+        component: () => import('@/pages/stock/EpisStockListPage.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: ['epis_movimientos.ver', 'epis.ver'],
+          breadcrumb: [{ label: 'layout.breadcrumb.inventory' }, { label: 'layout.nav.stockEpis' }],
         },
       },
       {

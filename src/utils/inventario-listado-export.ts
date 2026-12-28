@@ -13,7 +13,7 @@ export interface InventarioExportFilter {
 }
 
 export interface InventarioListExportInput {
-  tipoId: 1 | 2 | 3;
+  tipoId?: 1 | 2 | 3;
   title: string;
   generatedAt: string;
   filtersTitle: string;

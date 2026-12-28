@@ -152,6 +152,19 @@
         </q-item>
 
         <q-item
+          v-if="canViewEpisMovimientos"
+          clickable
+          to="/stock-epis"
+          class="drawer-item"
+          active-class="drawer-item--active"
+        >
+          <q-item-section avatar>
+            <q-icon name="warehouse" />
+          </q-item-section>
+          <q-item-section>{{ t('layout.nav.stockEpis') }}</q-item-section>
+        </q-item>
+
+        <q-item
           v-if="auth.hasPermission('documentos.ver')"
           clickable
           to="/documentos"

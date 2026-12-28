@@ -185,6 +185,8 @@ interface NamedOption {
   nombre: string;
 }
 
+// Valores con los que se abre el formulario; el usuario puede cambiarlos.
+const props = defineProps<{ epiId?: number | undefined; almacenId?: number | undefined }>();
 const emit = defineEmits<{ saved: [] }>();
 const visible = defineModel<boolean>({ required: true });
 
@@ -197,8 +199,8 @@ const elemsStore = useElemsInventarioStore();
 function emptyForm(): EpiEntradaForm {
   return {
     tipoId: null,
-    epiId: null,
-    almacenId: null,
+    epiId: props.epiId ?? null,
+    almacenId: props.almacenId ?? null,
     cantidad: null,
     fecha: nowLocalDateTime(),
     precioUnitario: null,

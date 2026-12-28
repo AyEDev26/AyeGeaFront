@@ -65,7 +65,10 @@ const HOME: TrailItem = { label: 'layout.nav.home', to: '/' };
 // «Inicio» siempre es el primer nivel; sin meta.breadcrumb no se pinta nada.
 const items = computed<TrailItem[]>(() => {
   const chain = route.meta.breadcrumb;
-  return chain?.length ? [HOME, ...chain] : [];
+  if (!chain?.length) return [];
+  const desde = route.query.desde;
+  const origen = typeof desde === 'string' ? route.meta.breadcrumbDesde?.[desde] : undefined;
+  return origen ? [HOME, ...chain.slice(0, -1), origen, ...chain.slice(-1)] : [HOME, ...chain];
 });
 
 const isLast = (index: number) => index === items.value.length - 1;
