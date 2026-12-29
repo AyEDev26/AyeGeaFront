@@ -1716,6 +1716,29 @@ export default {
       fechaHasta: 'To',
       clear: 'Clear filters',
     },
+    salidaButton: 'Record issue',
+    salida: {
+      title: 'Record issue',
+      tipo: 'Type',
+      usuario: 'Delivered to',
+      epi: 'PPE',
+      almacen: 'Warehouse',
+      cantidad: 'Quantity',
+      fecha: 'Date and time',
+      comentario: 'Comment',
+      disponible: 'Available: {n}',
+      confirm: 'Record',
+      confirmAndNew: 'Save and add another',
+      success: 'Issue recorded.',
+      error: 'Could not record the issue.',
+      optionsError: 'Some options could not be loaded.',
+      sinUsuarios:
+        'You do not have permission to view users, so you cannot record deliveries for use.',
+      stockError: 'Could not check the available stock. It will be checked when saving.',
+      cantidadMinima: 'Must be a whole number of at least 1.',
+      cantidadMaxima: 'Cannot exceed the available stock ({n}).',
+      fechaFutura: 'The date cannot be in the future.',
+    },
     addButton: 'Record entry',
     entrada: {
       title: 'Record entry',
@@ -1735,12 +1758,22 @@ export default {
       precioNegativo: 'The price cannot be negative.',
     },
     eliminar: {
-      action: 'Delete entry',
-      title: 'Delete entry',
-      message:
-        'The entry of {cantidad} units of “{epi}” in warehouse {almacen} will be deleted. This cannot be undone.',
-      success: 'Entry deleted.',
-      error: 'Could not delete the entry.',
+      entrada: {
+        action: 'Delete entry',
+        title: 'Delete entry',
+        message:
+          'The entry of {cantidad} units of “{epi}” in warehouse {almacen} will be deleted. This cannot be undone.',
+        success: 'Entry deleted.',
+        error: 'Could not delete the entry.',
+      },
+      salida: {
+        action: 'Delete issue',
+        title: 'Delete issue',
+        message:
+          'The issue of {cantidad} units of “{epi}” in warehouse {almacen} will be deleted and returned to stock. This cannot be undone.',
+        success: 'Issue deleted.',
+        error: 'Could not delete the issue.',
+      },
     },
     sentido: {
       entrada: 'In',
@@ -1784,6 +1817,7 @@ export default {
     actions: {
       verMovimientos: 'View movements',
       registrarEntrada: 'Record entry',
+      registrarSalida: 'Record issue',
     },
     columns: {
       actions: 'Actions',

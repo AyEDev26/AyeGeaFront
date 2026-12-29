@@ -109,6 +109,12 @@ export const useEpisStockStore = defineStore('episStock', () => {
     }
   }
 
+  // Stock de un EPI en un almacén; 0 si la API no devuelve fila. No altera la tabla.
+  async function fetchDisponible(elemInventarioId: number, almacenId: number): Promise<number> {
+    const data = await requestStock(1, 1, { elemInventarioId, almacenId });
+    return Number(data.items[0]?.stock ?? 0);
+  }
+
   // Recorre todas las páginas (per_page=100) sin tocar items/meta, para exportar.
   async function fetchAllStock(filters: EpisStockFilters = {}): Promise<EpiStock[]> {
     const first = await requestStock(1, 100, filters);
@@ -138,5 +144,6 @@ export const useEpisStockStore = defineStore('episStock', () => {
     loading,
     fetchStock,
     fetchAllStock,
+    fetchDisponible,
   };
 });

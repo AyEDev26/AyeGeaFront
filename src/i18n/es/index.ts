@@ -1719,6 +1719,29 @@ export default {
       fechaHasta: 'Hasta',
       clear: 'Limpiar filtros',
     },
+    salidaButton: 'Registrar salida',
+    salida: {
+      title: 'Registrar salida',
+      tipo: 'Tipo',
+      usuario: 'Entregado a',
+      epi: 'EPI',
+      almacen: 'Almacén',
+      cantidad: 'Cantidad',
+      fecha: 'Fecha y hora',
+      comentario: 'Comentario',
+      disponible: 'Disponible: {n}',
+      confirm: 'Registrar',
+      confirmAndNew: 'Guardar y otro',
+      success: 'Salida registrada.',
+      error: 'No se pudo registrar la salida.',
+      optionsError: 'No se han podido cargar algunas opciones.',
+      sinUsuarios:
+        'No tienes permiso para ver los usuarios, así que no puedes registrar entregas para uso.',
+      stockError: 'No se pudo consultar el stock disponible. Se comprobará al guardar.',
+      cantidadMinima: 'Debe ser un número entero mayor o igual que 1.',
+      cantidadMaxima: 'No puede superar el stock disponible ({n}).',
+      fechaFutura: 'La fecha no puede ser futura.',
+    },
     addButton: 'Registrar entrada',
     entrada: {
       title: 'Registrar entrada',
@@ -1738,12 +1761,22 @@ export default {
       precioNegativo: 'El precio no puede ser negativo.',
     },
     eliminar: {
-      action: 'Borrar entrada',
-      title: 'Borrar entrada',
-      message:
-        'Se borrará la entrada de {cantidad} unidades de «{epi}» en el almacén {almacen}. Esta acción no se puede deshacer.',
-      success: 'Entrada borrada.',
-      error: 'No se pudo borrar la entrada.',
+      entrada: {
+        action: 'Borrar entrada',
+        title: 'Borrar entrada',
+        message:
+          'Se borrará la entrada de {cantidad} unidades de «{epi}» en el almacén {almacen}. Esta acción no se puede deshacer.',
+        success: 'Entrada borrada.',
+        error: 'No se pudo borrar la entrada.',
+      },
+      salida: {
+        action: 'Borrar salida',
+        title: 'Borrar salida',
+        message:
+          'Se borrará la salida de {cantidad} unidades de «{epi}» en el almacén {almacen} y volverán al stock. Esta acción no se puede deshacer.',
+        success: 'Salida borrada.',
+        error: 'No se pudo borrar la salida.',
+      },
     },
     sentido: {
       entrada: 'Entrada',
@@ -1787,6 +1820,7 @@ export default {
     actions: {
       verMovimientos: 'Ver movimientos',
       registrarEntrada: 'Registrar entrada',
+      registrarSalida: 'Registrar salida',
     },
     columns: {
       actions: 'Acciones',

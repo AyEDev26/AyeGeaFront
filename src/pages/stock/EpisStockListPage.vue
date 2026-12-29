@@ -163,7 +163,7 @@
               <q-tooltip>{{ t('episStock.actions.verMovimientos') }}</q-tooltip>
             </q-btn>
             <q-btn
-              v-if="canCreateEntrada"
+              v-if="canCreateMovimiento"
               flat
               round
               dense
@@ -174,6 +174,20 @@
               @click="openEntrada(cell.row)"
             >
               <q-tooltip>{{ t('episStock.actions.registrarEntrada') }}</q-tooltip>
+            </q-btn>
+            <q-btn
+              v-if="canCreateMovimiento"
+              flat
+              round
+              dense
+              size="sm"
+              color="primary"
+              icon="north_east"
+              :disable="cell.row.stock <= 0"
+              :aria-label="t('episStock.actions.registrarSalida')"
+              @click="openSalida(cell.row)"
+            >
+              <q-tooltip>{{ t('episStock.actions.registrarSalida') }}</q-tooltip>
             </q-btn>
           </q-td>
         </template>
@@ -216,7 +230,13 @@
         v-model="entradaVisible"
         :epi-id="entradaRow?.epi.id"
         :almacen-id="entradaRow?.almacen.id"
-        @saved="onEntradaSaved"
+        @saved="onMovimientoSaved"
+      />
+      <EpiSalidaDialog
+        v-model="salidaVisible"
+        :epi-id="salidaRow?.epi.id"
+        :almacen-id="salidaRow?.almacen.id"
+        @saved="onMovimientoSaved"
       />
     </GlassCard>
   </AdminPageWrapper>
@@ -241,6 +261,7 @@ import { getApiErrorMessage } from '@/utils/api-error';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import EpiEntradaDialog from '@/components/movimientos/EpiEntradaDialog.vue';
+import EpiSalidaDialog from '@/components/movimientos/EpiSalidaDialog.vue';
 
 const EMPTY = '—';
 
@@ -450,9 +471,9 @@ const { exporting, exportStock } = useEpiStockExport({
   estado,
 });
 
-// --- Entrada -----------------------------------------------------------------
+// --- Entradas y salidas ------------------------------------------------------
 
-const canCreateEntrada = computed(() => auth.hasPermission('epis_movimientos.crear'));
+const canCreateMovimiento = computed(() => auth.hasPermission('epis_movimientos.crear'));
 const entradaVisible = ref(false);
 const entradaRow = ref<EpiStock | null>(null);
 
@@ -461,7 +482,15 @@ function openEntrada(row: EpiStock) {
   entradaVisible.value = true;
 }
 
-async function onEntradaSaved() {
+const salidaVisible = ref(false);
+const salidaRow = ref<EpiStock | null>(null);
+
+function openSalida(row: EpiStock) {
+  salidaRow.value = row;
+  salidaVisible.value = true;
+}
+
+async function onMovimientoSaved() {
   await reload();
   // Con «Solo bajo mínimo» la fila puede salir del resultado y dejar la página vacía.
   const { page, rowsPerPage } = pagination.value;

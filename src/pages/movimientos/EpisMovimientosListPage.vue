@@ -31,6 +31,16 @@
             :label="t('episMovimientos.addButton')"
             @click="entradaVisible = true"
           />
+          <q-btn
+            v-if="auth.hasPermission('epis_movimientos.crear')"
+            unelevated
+            no-caps
+            color="primary"
+            icon="north_east"
+            class="elegant-btn"
+            :label="t('episMovimientos.salidaButton')"
+            @click="salidaVisible = true"
+          />
         </div>
       </div>
 
@@ -180,17 +190,17 @@
         <template #body-cell-actions="cell">
           <q-td :props="cell">
             <q-btn
-              v-if="borrable(cell.row)"
+              v-if="cell.row.eliminable"
               flat
               round
               dense
               size="sm"
               color="negative"
               icon="delete"
-              :aria-label="t('episMovimientos.eliminar.action')"
+              :aria-label="t(eliminarKey(cell.row, 'action'))"
               @click="confirmDelete(cell.row)"
             >
-              <q-tooltip>{{ t('episMovimientos.eliminar.action') }}</q-tooltip>
+              <q-tooltip>{{ t(eliminarKey(cell.row, 'action')) }}</q-tooltip>
             </q-btn>
           </q-td>
         </template>
@@ -244,7 +254,8 @@
         </template>
       </q-table>
 
-      <EpiEntradaDialog v-model="entradaVisible" @saved="onEntradaSaved" />
+      <EpiEntradaDialog v-model="entradaVisible" @saved="onMovimientoSaved" />
+      <EpiSalidaDialog v-model="salidaVisible" @saved="onMovimientoSaved" />
     </GlassCard>
   </AdminPageWrapper>
 </template>
@@ -273,6 +284,7 @@ import { formatEuros } from '@/utils/epi-pedido-presentacion';
 import AdminPageWrapper from '@/components/common/AdminPageWrapper.vue';
 import GlassCard from '@/components/common/GlassCard.vue';
 import EpiEntradaDialog from '@/components/movimientos/EpiEntradaDialog.vue';
+import EpiSalidaDialog from '@/components/movimientos/EpiSalidaDialog.vue';
 
 const EMPTY = '—';
 
@@ -294,9 +306,13 @@ function esEntrada(movimiento: EpiMovimiento) {
   return movimiento.tipo.signo === 1;
 }
 
-// Las salidas no se borran desde aquí, aunque la API las marque como eliminables.
-function borrable(movimiento: EpiMovimiento) {
-  return movimiento.eliminable && esEntrada(movimiento);
+function sentidoDe(movimiento: EpiMovimiento) {
+  return esEntrada(movimiento) ? 'entrada' : 'salida';
+}
+
+// Los textos del borrado cambian según sea una entrada o una salida.
+function eliminarKey(movimiento: EpiMovimiento, key: string) {
+  return `episMovimientos.eliminar.${sentidoDe(movimiento)}.${key}`;
 }
 
 // --- Filtros -----------------------------------------------------------------
@@ -522,19 +538,19 @@ const columns = computed<QTableColumn<EpiMovimiento>[]>(() => {
       ]
     : [];
   return [
-    ...actions,
     col('fecha', (r) => formatDateTime(r.fecha, locale.value)),
+    col('sentido', (r) => t(`episMovimientos.sentido.${sentidoDe(r)}`)),
     col('tipo', (r) => r.tipo.nombre),
-    col('sentido', (r) => t(`episMovimientos.sentido.${esEntrada(r) ? 'entrada' : 'salida'}`)),
     col('epi', (r) => r.epi.nombre),
     col('almacen', (r) => r.almacen.nombre),
+    col('pedido', (r) => r.pedido?.codigo ?? EMPTY),
     col('cantidad', (r) => `${esEntrada(r) ? '+' : '−'}${r.cantidad}`, 'right'),
     col('precioUnitario', (r) => euros(r.precioUnitario), 'right'),
     col('importe', (r) => euros(r.importe), 'right'),
-    col('pedido', (r) => r.pedido?.codigo ?? EMPTY),
     col('usuario', (r) => r.usuario?.name ?? EMPTY),
     col('registradoPor', (r) => r.registradoPor?.name ?? EMPTY),
     col('comentario', (r) => r.comentario ?? EMPTY),
+    ...actions,
   ];
 });
 
@@ -583,9 +599,10 @@ function clearFilters() {
 }
 
 const entradaVisible = ref(false);
+const salidaVisible = ref(false);
 
-// El historial va de más reciente a más antiguo: la entrada nueva se busca desde la página 1.
-function onEntradaSaved() {
+// El historial va de más reciente a más antiguo: el movimiento nuevo se busca desde la página 1.
+function onMovimientoSaved() {
   return load(1, pagination.value.rowsPerPage);
 }
 
@@ -599,11 +616,11 @@ async function remove(movimiento: EpiMovimiento) {
     $q.notify({
       type: 'negative',
       color: 'red-9',
-      message: getApiErrorMessage(error, t('episMovimientos.eliminar.error')),
+      message: getApiErrorMessage(error, t(eliminarKey(movimiento, 'error'))),
     });
     return;
   }
-  $q.notify({ type: 'positive', color: 'teal-9', message: t('episMovimientos.eliminar.success') });
+  $q.notify({ type: 'positive', color: 'teal-9', message: t(eliminarKey(movimiento, 'success')) });
   // Si era la única fila de una página posterior a la primera, se retrocede una.
   const { page, rowsPerPage } = pagination.value;
   const wasLastOnPage = movimientosStore.items.length === 1 && page > 1;
@@ -612,8 +629,8 @@ async function remove(movimiento: EpiMovimiento) {
 
 function confirmDelete(movimiento: EpiMovimiento) {
   $q.dialog({
-    title: t('episMovimientos.eliminar.title'),
-    message: t('episMovimientos.eliminar.message', {
+    title: t(eliminarKey(movimiento, 'title')),
+    message: t(eliminarKey(movimiento, 'message'), {
       cantidad: movimiento.cantidad,
       epi: movimiento.epi.nombre,
       almacen: movimiento.almacen.nombre,

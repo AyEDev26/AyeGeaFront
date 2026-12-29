@@ -40,6 +40,16 @@ export interface EpiEntradaForm {
   comentario: string | null;
 }
 
+export interface EpiSalidaForm {
+  tipoId: number | null;
+  epiId: number | null;
+  almacenId: number | null;
+  cantidad: number | null;
+  fecha: string; // YYYY-MM-DDTHH:mm en hora local
+  usuarioId: number | null; // solo en la entrega para uso
+  comentario: string | null;
+}
+
 export interface EpisMovimientosFilters {
   sentido?: 'entrada' | 'salida';
   tipoId?: number;
@@ -113,15 +123,14 @@ function mapMeta(meta: RawPaginationMeta): PaginationMeta {
   };
 }
 
-// Quién registra lo pone el backend; `usuario_id` solo se admite en las salidas.
-function toPayload(form: EpiEntradaForm) {
+// Campos comunes a entradas y salidas. Quién registra lo pone el backend.
+function toPayload(form: EpiEntradaForm | EpiSalidaForm) {
   return {
     tipo_id: form.tipoId,
     elem_inventario_id: form.epiId,
     almacen_id: form.almacenId,
     cantidad: form.cantidad,
     fecha: toUtcDateTime(form.fecha),
-    precio_unitario: form.precioUnitario,
     comentario: form.comentario?.trim() || null,
   };
 }
@@ -173,10 +182,19 @@ export const useEpisMovimientosStore = defineStore('episMovimientos', () => {
   }
 
   async function createEntrada(form: EpiEntradaForm): Promise<EpiMovimiento> {
-    const response = await api.post<{ data: EpiMovimientoResource }>(
-      '/epis-movimientos',
-      toPayload(form),
-    );
+    const response = await api.post<{ data: EpiMovimientoResource }>('/epis-movimientos', {
+      ...toPayload(form),
+      precio_unitario: form.precioUnitario,
+    });
+    return mapMovimiento(response.data.data);
+  }
+
+  // La API rechaza `usuario_id` fuera de la entrega para uso y `precio_unitario` en las salidas.
+  async function createSalida(form: EpiSalidaForm, esEntrega: boolean): Promise<EpiMovimiento> {
+    const response = await api.post<{ data: EpiMovimientoResource }>('/epis-movimientos', {
+      ...toPayload(form),
+      ...(esEntrega ? { usuario_id: form.usuarioId } : {}),
+    });
     return mapMovimiento(response.data.data);
   }
 
@@ -191,6 +209,7 @@ export const useEpisMovimientosStore = defineStore('episMovimientos', () => {
     fetchMovimientos,
     fetchTipos,
     createEntrada,
+    createSalida,
     deleteMovimiento,
   };
 });
